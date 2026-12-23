@@ -12,7 +12,7 @@ namespace KI
     {
         const float Margin = 40;
         const float Gap = 24;
-        const float TileWidth = 300;
+        const float TileWidth = 280;
         const float HeaderHeight = 170;
         const float BannerHeight = 190;
         const int ThumbnailsPerFrame = 2;
@@ -265,6 +265,7 @@ namespace KI
             laidOutWidth = width;
             var usable = width - Margin * 2;
             var columns = Mathf.Max(2, Mathf.FloorToInt((usable + Gap) / (TileWidth + Gap)));
+            if (columns > 3) columns = columns < 6 ? 3 : 6; // packs of six fill their rows
             var tileWidth = (usable - Gap * (columns - 1)) / columns;
             var tile = new Vector2(tileWidth, tileWidth * 4 / 3 + 82);
             foreach (var section in sections)
@@ -279,7 +280,7 @@ namespace KI
 
         static void DrawThumbnail(Tile tile)
         {
-            if (tile.Texture == null) tile.Texture = new RenderTexture(270, 360, 0);
+            if (tile.Texture == null) tile.Texture = new RenderTexture(330, 440, 0);
             IllusionView.RenderStill(tile.Illusion, tile.Texture);
             tile.Image.texture = tile.Texture;
             tile.Image.color = Color.white;
