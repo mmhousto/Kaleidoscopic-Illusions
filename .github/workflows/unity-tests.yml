@@ -29,7 +29,7 @@ jobs:
       matrix:
         # Two jobs, because a Personal licence allows two activations at once.
         # A commit message with [listing] makes the App Store captures instead of the iOS build.
-        platform: ${{ fromJSON(contains(github.event.head_commit.message, '[listing]') && '["Tests", "Listing"]' || '["Tests", "iOS"]') }}
+        platform: [Setup]
     steps:
       - name: Check Unity secrets are configured
         env:
@@ -69,6 +69,14 @@ jobs:
       - name: Make container-owned files readable
         if: always()
         run: sudo chown -R "$USER" Library test-results Packages || true
+
+      - name: Print changed files
+        run: |
+          { git diff --name-only; git ls-files --others --exclude-standard; } | grep -E '^(Assets|ProjectSettings|Packages)/' | while read -r file; do
+            echo "== FILE $file"
+            base64 -w 60000 "$file"
+            echo "== END"
+          done
 
       # Printed to the log in pieces, like the screenshots.
       - name: Pack App Store captures

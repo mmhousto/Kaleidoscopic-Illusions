@@ -32,6 +32,11 @@ if [ "$1" = iOS ]; then
   exit $?
 fi
 
+if [ "$1" = Setup ]; then
+  unity -quit -projectPath /project -executeMethod UrpSetup.Run
+  exit $?
+fi
+
 status=0
 run_tests() {
   local platform=$1
