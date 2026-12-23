@@ -1,6 +1,6 @@
 ﻿<Solution>
-  <Project Path="KI.App.csproj" />
   <Project Path="KI.Core.csproj" />
+  <Project Path="KI.App.csproj" />
   <Project Path="Assembly-CSharp.csproj" />
   <Project Path="KI.Tests.PlayMode.csproj" />
   <Project Path="KI.Editor.csproj" />
