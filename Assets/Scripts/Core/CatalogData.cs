@@ -110,7 +110,23 @@ namespace KI
                 I("CandyStripes", "Candy Stripes", "Peppermint with twelve mirrors."),
                 I("JellyBeans", "Jelly Beans", "Half turn left, half turn right."),
                 I("BubblegumPop", "Bubblegum Pop", "Growing feels like floating closer."),
-                I("SprinkleSpin", "Sprinkle Spin", "Every ring of sprinkles turns its own way."))
+                I("SprinkleSpin", "Sprinkle Spin", "Every ring of sprinkles turns its own way.")),
+
+            Paid("clockwork", "Clockwork", "Brass, copper and perfect timing",
+                I("GearTrain", "Gear Train", "Every gear turns against its neighbors."),
+                I("SpiralClock", "Spiral Clock", "Follow the numbers inward. Time runs out."),
+                I("PendulumWave", "Pendulum Wave", "Each ball only swings side to side."),
+                I("BrassIris", "Brass Iris", "Nine blades make one round eye."),
+                I("CogSteps", "Cog Steps", "Climb the stairs, then see them upside down."),
+                I("CopperMandala", "Copper Mandala", "Twenty-four reflections of one sketch.")),
+
+            Paid("jewels", "Jewel Box", "Cut stones that catch the light",
+                I("DiamondCut", "Diamond Cut", "All that sparkle is folded lines."),
+                I("RubyRose", "Ruby Rose", "Is it a flower or a gemstone?"),
+                I("EmeraldSteps", "Emerald Steps", "Stairs going down, or a pyramid coming up?"),
+                I("OpalFire", "Opal Fire", "The color hides inside the stone."),
+                I("AmethystCave", "Amethyst Cave", "You are drifting into the crystals."),
+                I("PearlStrings", "Pearl Strings", "Perfect rings that look like a spiral."))
         };
     }
 }

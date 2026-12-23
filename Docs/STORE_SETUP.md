@@ -1,6 +1,6 @@
 # Store and ads setup
 
-## 1. In-app purchases (15)
+## 1. In-app purchases (17)
 
 All are **Non-Consumable**. Use the same product IDs in App Store Connect and Play Console.
 An ID can never be changed or reused once created, so copy and paste it.
@@ -20,6 +20,8 @@ Use the display name as the reference name too.
 | `com.morganhouston.kaleidoscopicillusions.pack.frost` | Winter Frost Pack | Six snow and ice illusions | $1.99 |
 | `com.morganhouston.kaleidoscopicillusions.pack.haunted` | Haunted Halls Pack | Six spooky illusions | $1.99 |
 | `com.morganhouston.kaleidoscopicillusions.pack.candy` | Candy Pop Pack | Six sweet, colorful illusions | $1.99 |
+| `com.morganhouston.kaleidoscopicillusions.pack.clockwork` | Clockwork Pack | Six brass and clockwork illusions | $1.99 |
+| `com.morganhouston.kaleidoscopicillusions.pack.jewels` | Jewel Box Pack | Six sparkling gemstone illusions | $1.99 |
 | `com.morganhouston.kaleidoscopicillusions.allpacks` | All Packs | Every illusion pack, now and in the future | $9.99 |
 | `com.morganhouston.kaleidoscopicillusions.removeads` | Remove Ads | No banners and no ads between illusions | $2.99 |
 | `com.morganhouston.kaleidoscopicillusions.ultimate` | Ultimate | Every pack, now and future, plus no ads | $11.99 |
