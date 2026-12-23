@@ -1,0 +1,101 @@
+name: Unity tests
+
+# Push/manual only, never pull_request: this repo is public and the job uses
+# Unity account secrets.
+on:
+  push:
+    branches: ['claude/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # unityci/editor:ubuntu-6000.7.1f1-base-4 and -ios-4, pinned by digest
+  BASE_IMAGE: unityci/editor@sha256:1fc540a6ba39d279bd1dc4c4706036ab455157d3d4eb9d531c0165dac5fd1614
+  IOS_IMAGE: unityci/editor@sha256:6a63600000909c746853f4a48388b812a05e5ff84d0455484e46201c4519a8ea
+
+jobs:
+  unity:
+    name: ${{ matrix.platform }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    concurrency:
+      # Newer pushes replace queued jobs; a running one finishes and returns its licence.
+      group: unity-${{ matrix.platform }}-${{ github.ref }}
+      cancel-in-progress: false
+    strategy:
+      fail-fast: false
+      matrix:
+        # Two jobs, because a Personal licence allows two activations at once.
+        # A commit message with [listing] makes the App Store captures instead of the iOS build.
+        platform: ${{ fromJSON(contains(github.event.head_commit.message, '[listing]') && '["Tests", "Listing"]' || '["Tests", "iOS"]') }}
+    steps:
+      - name: Check Unity secrets are configured
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          missing=0
+          for name in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::Repository secret $name is not set"; missing=1; fi
+          done
+          exit $missing
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: library-${{ matrix.platform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/manifest.json') }}-${{ github.sha }}
+          restore-keys: library-${{ matrix.platform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/manifest.json') }}-
+
+      - name: Run Unity
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_IMAGE: ${{ matrix.platform == 'iOS' && env.IOS_IMAGE || env.BASE_IMAGE }}
+        run: |
+          mkdir -p test-results
+          docker run --rm --shm-size=2g \
+            -e UNITY_LICENSE -e UNITY_EMAIL -e UNITY_PASSWORD \
+            -v "$PWD:/project" -w /project \
+            "$UNITY_IMAGE" bash .github/scripts/unity-tests.sh ${{ matrix.platform }}
+
+      - name: Make container-owned files readable
+        if: always()
+        run: sudo chown -R "$USER" Library test-results Packages || true
+
+      # Printed to the log in pieces, like the screenshots.
+      - name: Pack App Store captures
+        if: matrix.platform == 'Listing'
+        run: |
+          which ffmpeg >/dev/null || { sudo apt-get update -q && sudo apt-get install -yq ffmpeg; } >/dev/null
+          cd test-results/listing
+          for device in iphone ipad; do
+            ffmpeg -v error -framerate 30 -i "preview-$device/%04d.jpg" -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p "preview-$device.mp4"
+          done
+          ls -l *.mp4
+          for file in *.jpg *.mp4; do
+            echo "== FILE $file"
+            base64 -w 60000 "$file"
+            echo "== END"
+          done
+
+      # Test results and screenshots only. Artifacts on a public repo are
+      # downloadable and are not secret-masked, so Editor logs stay in the
+      # (masked) job log.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.platform }}
+          path: |
+            test-results/*.xml
+            test-results/shots/*.jpg
+            test-results/store/*.jpg
+            Packages/packages-lock.json
+          if-no-files-found: ignore

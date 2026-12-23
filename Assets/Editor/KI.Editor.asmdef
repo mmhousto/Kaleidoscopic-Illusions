@@ -1,0 +1,7 @@
+{
+  "name": "KI.Editor",
+  "rootNamespace": "KI.EditorTools",
+  "references": [ "KI.Core", "KI.App" ],
+  "includePlatforms": [ "Editor" ],
+  "autoReferenced": true
+}
