@@ -1,0 +1,16 @@
+{
+  "name": "KI.App",
+  "rootNamespace": "KI",
+  "references": [
+    "KI.Core",
+    "UnityEngine.UI",
+    "Unity.TextMeshPro",
+    "Unity.Purchasing",
+    "Unity.Purchasing.Stores",
+    "Unity.Purchasing.Security",
+    "Unity.Purchasing.SecurityCore",
+    "Unity.LevelPlay",
+    "Unity.Advertisement.IosSupport"
+  ],
+  "autoReferenced": true
+}

@@ -1,0 +1,10 @@
+{
+  "name": "KI.Tests.PlayMode",
+  "rootNamespace": "KI.Tests",
+  "references": [ "KI.Core", "KI.App", "UnityEngine.TestRunner", "UnityEditor.TestRunner", "UnityEngine.UI", "Unity.TextMeshPro" ],
+  "includePlatforms": [],
+  "overrideReferences": true,
+  "precompiledReferences": [ "nunit.framework.dll" ],
+  "autoReferenced": false,
+  "defineConstraints": [ "UNITY_INCLUDE_TESTS" ]
+}

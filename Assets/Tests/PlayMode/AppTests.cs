@@ -1,0 +1,326 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+namespace KI.Tests
+{
+    /// <summary>Plays through the real MainMenu scene with the simulated store and ads.</summary>
+    public sealed class AppTests
+    {
+        static readonly string[] SaveKeys = { "ki.save", "ki.save.sig" };
+
+        string[] developersSave;
+        DateTime now;
+
+        static App App => App.Instance;
+        static SimulatedStore Store => (SimulatedStore)App.Store;
+        static SimulatedAds Ads => (SimulatedAds)App.Ads;
+        static Pack Neon => Catalog.Packs.First(p => p.Id == "neon");
+        static Pack Ocean => Catalog.Packs.First(p => p.Id == "ocean");
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            developersSave = SaveKeys.Select(k => PlayerPrefs.GetString(k, "")).ToArray();
+            foreach (var key in SaveKeys) PlayerPrefs.DeleteKey(key);
+            now = new DateTime(2026, 6, 1, 12, 0, 0, DateTimeKind.Utc);
+            App.UtcNow = () => now;
+            yield return Launch();
+        }
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            yield return Quit();
+            App.UtcNow = () => DateTime.UtcNow;
+            for (var i = 0; i < SaveKeys.Length; i++) PlayerPrefs.SetString(SaveKeys[i], developersSave[i]);
+            PlayerPrefs.Save();
+        }
+
+        static IEnumerator Launch()
+        {
+            SceneManager.LoadScene("MainMenu");
+            yield return null;
+            yield return null;
+        }
+
+        static IEnumerator Quit()
+        {
+            if (App != null) UnityEngine.Object.Destroy(App.gameObject);
+            yield return null;
+        }
+
+        static Button Find(string name) =>
+            App.GetComponentsInChildren<Button>().FirstOrDefault(b => b.name == name);
+
+        static IEnumerator Click(string name)
+        {
+            var button = Find(name);
+            Assert.That(button, Is.Not.Null, "No visible button called " + name);
+            Assert.That(button.IsInteractable(), name + " is disabled");
+            ExecuteEvents.Execute(button.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
+            yield return null;
+            yield return null;
+        }
+
+        static IEnumerator PassFirstRun()
+        {
+            yield return Click("Accept");
+            yield return Click("Ads limited");
+        }
+
+        [UnityTest]
+        public IEnumerator SafetyWarningComesBeforeEverythingAndIsRemembered()
+        {
+            Assert.That(Find("Accept"), Is.Not.Null);
+            Assert.That(Ads.Started, Is.False);
+            App.GoBack();
+            yield return null;
+            Assert.That(Find("Accept"), Is.Not.Null, "The warning must not be dismissed with Back");
+            yield return PassFirstRun();
+            Assert.That(Ads.Started);
+
+            yield return Quit();
+            yield return Launch();
+            Assert.That(Find("Accept"), Is.Null);
+            Assert.That(Ads.Started);
+            Assert.That(App.Save.adConsent, Is.EqualTo(AdConsent.Limited));
+        }
+
+        [UnityTest]
+        public IEnumerator GentleMotionSlowsEverything()
+        {
+            yield return Click("Accept gentle");
+            yield return Click("Ads limited");
+            Assert.That(App.Save.gentleMotion);
+            Assert.That(Time.timeScale, Is.LessThan(0.5f));
+            Assert.That(IllusionView.Speed, Is.LessThan(0.5f));
+            yield return Click("Settings");
+            yield return Click("Gentle motion");
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+        }
+
+        [UnityTest]
+        public IEnumerator MenuListsEveryIllusion()
+        {
+            yield return PassFirstRun();
+            foreach (var illusion in Catalog.AllIllusions)
+                Assert.That(Find(illusion.Id), Is.Not.Null, illusion.Id);
+        }
+
+        [UnityTest]
+        public IEnumerator FreeIllusionPlaysAndControlsWork()
+        {
+            yield return PassFirstRun();
+            yield return Click("ExpandingRings");
+            Assert.That(App.Playing.Id, Is.EqualTo("ExpandingRings"));
+            Assert.That(Ads.BannerWanted, Is.False, "No banner over an illusion");
+            yield return Click("Next");
+            Assert.That(App.Playing.Id, Is.EqualTo("HypnoSpiral"));
+            yield return Click("Previous");
+            Assert.That(App.Playing.Id, Is.EqualTo("ExpandingRings"));
+            yield return Click("Menu");
+            Assert.That(App.Playing, Is.Null);
+            Assert.That(Ads.BannerWanted);
+        }
+
+        [UnityTest]
+        public IEnumerator StepSkipsLockedIllusions()
+        {
+            yield return PassFirstRun();
+            yield return Click("ExpandingRings");
+            for (var i = 0; i < 20; i++)
+            {
+                App.Step(1);
+                yield return null;
+                Assert.That(App.Entitlements.CanOpen(App.Playing), App.Playing.Id);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ClassicScenesPlayWithOneEventSystem()
+        {
+            yield return PassFirstRun();
+            for (var n = 1; n <= 7; n++)
+            {
+                App.Open(Catalog.Find("Classic" + n));
+                yield return null;
+                yield return null;
+                Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("Trip" + n));
+                Assert.That(UnityEngine.Object.FindObjectsByType<EventSystem>(FindObjectsInactive.Include), Has.Length.EqualTo(1));
+            }
+            yield return Click("Menu");
+            yield return null;
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("MainMenu"));
+            Assert.That(UnityEngine.Object.FindObjectsByType<App>(FindObjectsInactive.Include), Has.Length.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator LockedIllusionOffersAndPurchaseOpensIt()
+        {
+            yield return PassFirstRun();
+            yield return Click("NeonMandala");
+            Assert.That(App.Playing, Is.Null);
+            yield return Click("Buy pack");
+            Assert.That(App.Entitlements.OwnsPack(Neon));
+            Assert.That(App.Playing.Id, Is.EqualTo("NeonMandala"));
+
+            yield return Quit();
+            yield return Launch();
+            Assert.That(App.Entitlements.OwnsPack(Neon), "Purchases survive a restart");
+        }
+
+        [UnityTest]
+        public IEnumerator FailedPurchaseGrantsNothing()
+        {
+            yield return PassFirstRun();
+            yield return Click("NeonMandala");
+            foreach (var result in new[] { PurchaseResult.Cancelled, PurchaseResult.Failed, PurchaseResult.Pending })
+            {
+                Store.NextResult = result;
+                yield return Click("Buy pack");
+                Assert.That(App.Entitlements.OwnsPack(Neon), Is.False, result.ToString());
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator RewardedAdLendsThePackThenExpires()
+        {
+            yield return PassFirstRun();
+            yield return Click("Caustics");
+            yield return Click("Watch ad");
+            Assert.That(Ads.RewardedShown, Is.EqualTo(1));
+            Assert.That(App.Playing.Id, Is.EqualTo("Caustics"));
+            Assert.That(App.Entitlements.OwnsPack(Ocean), Is.False);
+            App.OpenMenu();
+            now = now.AddMinutes(31);
+            yield return Click("Caustics");
+            Assert.That(App.Playing, Is.Null);
+            Assert.That(Find("Buy pack"), Is.Not.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator SkippedRewardedAdUnlocksNothing()
+        {
+            yield return PassFirstRun();
+            Ads.Earn = false;
+            yield return Click("Caustics");
+            yield return Click("Watch ad");
+            Assert.That(App.Entitlements.CanOpen(Ocean), Is.False);
+            Assert.That(App.Playing, Is.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator RemoveAdsStopsBannersButKeepsRewardedAds()
+        {
+            yield return PassFirstRun();
+            yield return Click("Settings");
+            yield return Click("Remove ads");
+            Assert.That(App.Entitlements.AdsRemoved);
+            Assert.That(Ads.BannerWanted, Is.False);
+            yield return Click("Close");
+            Assert.That(Find("Watch neon"), Is.Not.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator UltimateUnlocksEverythingAndLeavesNothingToSell()
+        {
+            yield return PassFirstRun();
+            yield return Click("Buy Ultimate");
+            Assert.That(Catalog.AllIllusions.All(App.Entitlements.CanOpen));
+            Assert.That(Find("Buy Ultimate"), Is.Null);
+            Assert.That(App.GetComponentsInChildren<Button>().Any(b => b.name.StartsWith("Buy ") || b.name.StartsWith("Watch ")), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator AdChoiceCanBeChangedLater()
+        {
+            yield return PassFirstRun();
+            yield return Click("Settings");
+            yield return Click("Ad choices");
+            yield return Click("Ads personalised");
+            Assert.That(App.Save.adConsent, Is.EqualTo(AdConsent.Personalised));
+        }
+
+        [UnityTest]
+        public IEnumerator TextFitsItsButtons()
+        {
+            yield return PassFirstRun();
+            Canvas.ForceUpdateCanvases();
+            foreach (var label in App.GetComponentsInChildren<TextMeshProUGUI>())
+            {
+                label.ForceMeshUpdate();
+                Assert.That(label.isTextOverflowing, Is.False, $"'{label.text}' overflows");
+                Assert.That(label.textInfo.characterInfo.Take(label.textInfo.characterCount)
+                    .All(c => c.character != '\u25A1'), $"'{label.text}' has a missing glyph");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Screenshots()
+        {
+            yield return Screenshot("1-warning");
+            yield return Click("Accept");
+            yield return Screenshot("2-adchoice");
+            yield return Click("Ads limited");
+            for (var i = 0; i < 60; i++) yield return null;
+            yield return Screenshot("3-menu");
+            var scroll = App.GetComponentInChildren<ScrollRect>();
+            scroll.verticalNormalizedPosition = 0.8f;
+            yield return Screenshot("4-packs");
+            yield return Click("GalaxySpin");
+            yield return Screenshot("5-offer");
+            yield return Click("Close");
+            yield return Click("Settings");
+            yield return Screenshot("6-settings");
+            yield return Click("Close");
+            yield return Click("MirrorBloom");
+            yield return Screenshot("7-player");
+            App.Open(Catalog.Find("Classic7"));
+            yield return null;
+            yield return null;
+            yield return Screenshot("8-classic");
+        }
+
+        /// <summary>Draws the interface through a camera, because batch mode has no screen to capture.</summary>
+        static IEnumerator Screenshot(string name)
+        {
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) yield break;
+            var canvas = App.GetComponentInChildren<Canvas>();
+            var target = new RenderTexture(540, 960, 24);
+            var camera = Camera.main != null ? Camera.main : new GameObject("Shot").AddComponent<Camera>();
+            camera.targetTexture = target;
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = camera;
+            canvas.planeDistance = camera.nearClipPlane + 0.1f;
+            for (var i = 0; i < 4; i++) yield return null;
+            // App picks its layout from the real screen, so set the portrait one here.
+            canvas.GetComponent<CanvasScaler>().referenceResolution = new Vector2(1080, 1920);
+            canvas.GetComponent<CanvasScaler>().matchWidthOrHeight = 0;
+            Canvas.ForceUpdateCanvases();
+            camera.Render();
+
+            var previous = RenderTexture.active;
+            RenderTexture.active = target;
+            var picture = new Texture2D(540, 960, TextureFormat.RGB24, false);
+            picture.ReadPixels(new Rect(0, 0, 540, 960), 0, 0);
+            RenderTexture.active = previous;
+            Directory.CreateDirectory("test-results/shots");
+            File.WriteAllBytes($"test-results/shots/{name}.jpg", picture.EncodeToJPG(60));
+
+            camera.targetTexture = null;
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            UnityEngine.Object.Destroy(target);
+            UnityEngine.Object.Destroy(picture);
+            yield return null;
+        }
+    }
+}

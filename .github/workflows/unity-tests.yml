@@ -16,18 +16,20 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # unityci/editor:ubuntu-6000.7.1f1-base-4, pinned by digest
-  UNITY_IMAGE: unityci/editor@sha256:1fc540a6ba39d279bd1dc4c4706036ab455157d3d4eb9d531c0165dac5fd1614
+  # unityci/editor:ubuntu-6000.7.1f1-base-4 and -android-4, pinned by digest
+  BASE_IMAGE: unityci/editor@sha256:1fc540a6ba39d279bd1dc4c4706036ab455157d3d4eb9d531c0165dac5fd1614
+  ANDROID_IMAGE: unityci/editor@sha256:5b65c239a011da11cd2da05785164d9840a6d72705130e59c4d3e6b200aad1ac
 
 jobs:
-  test:
+  unity:
     name: ${{ matrix.platform }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     strategy:
       fail-fast: false
+      max-parallel: 2 # a Personal licence allows two activations at once
       matrix:
-        platform: [EditMode, PlayMode]
+        platform: [EditMode, PlayMode, Android]
     steps:
       - name: Check Unity secrets are configured
         env:
@@ -51,11 +53,12 @@ jobs:
           key: library-${{ matrix.platform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/manifest.json') }}-${{ github.sha }}
           restore-keys: library-${{ matrix.platform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/manifest.json') }}-
 
-      - name: Run tests
+      - name: Run Unity
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_IMAGE: ${{ matrix.platform == 'Android' && env.ANDROID_IMAGE || env.BASE_IMAGE }}
         run: |
           mkdir -p test-results
           docker run --rm --shm-size=2g \
@@ -76,6 +79,6 @@ jobs:
           name: results-${{ matrix.platform }}
           path: |
             test-results/*.xml
-            test-results/*.png
+            test-results/shots/*.jpg
             Packages/packages-lock.json
           if-no-files-found: ignore
