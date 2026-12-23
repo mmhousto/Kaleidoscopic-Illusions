@@ -20,7 +20,7 @@ namespace KI.Tests
         public void SeasonOneHoldsAllItsPacks()
         {
             var season = Catalog.Seasons.Single(s => s.Number == 1);
-            Assert.That(season.Packs, Has.Count.EqualTo(14));
+            Assert.That(season.Packs.Count, Is.EqualTo(14));
             Assert.That(Catalog.Packs.All(p => p.IsFree == (p.Season == null)));
             Assert.That(Catalog.Seasons.Select(s => s.Number), Is.Unique.And.Ordered.Descending);
         }
