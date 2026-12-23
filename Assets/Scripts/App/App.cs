@@ -22,6 +22,11 @@ namespace KI
         /// <summary>Tests replace this to move time forward.</summary>
         public static Func<DateTime> UtcNow = () => DateTime.UtcNow;
 
+        /// <summary>Above zero, every frame counts as this long, however slowly it was drawn. For recording.</summary>
+        public static float RecordingFrame;
+
+        public static float FrameSeconds => RecordingFrame > 0 ? RecordingFrame : Time.unscaledDeltaTime;
+
         SaveFile file;
         AdPacing pacing;
         Canvas canvas;
@@ -130,7 +135,9 @@ namespace KI
 
         void FitCanvas()
         {
-            scaler.referenceResolution = IsLandscape ? new Vector2(1920, 1080) : new Vector2(1080, 1920);
+            // iPads and iPhone Duo are wider for their height, so they fit more on a row.
+            var wide = canvas.pixelRect.width > canvas.pixelRect.height * 0.6f;
+            scaler.referenceResolution = IsLandscape ? new Vector2(1920, 1080) : new Vector2(wide ? 1440 : 1080, 1920);
             scaler.matchWidthOrHeight = IsLandscape ? 1 : 0;
         }
 

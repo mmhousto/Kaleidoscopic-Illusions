@@ -85,8 +85,8 @@ namespace KI
         void Update()
         {
             if (material == null) return;
-            time += Time.unscaledDeltaTime * Speed;
-            slowSeconds = Time.unscaledDeltaTime > SlowFrame ? slowSeconds + Time.unscaledDeltaTime : 0f;
+            time += App.FrameSeconds * Speed;
+            slowSeconds = App.RecordingFrame <= 0 && Time.unscaledDeltaTime > SlowFrame ? slowSeconds + Time.unscaledDeltaTime : 0f;
             if (slowSeconds > 0.75f && quality > LowestQuality)
             {
                 quality = Mathf.Max(LowestQuality, quality * 0.8f);

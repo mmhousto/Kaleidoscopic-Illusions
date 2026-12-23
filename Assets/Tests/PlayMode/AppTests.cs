@@ -13,7 +13,7 @@ using UnityEngine.UI;
 namespace KI.Tests
 {
     /// <summary>Plays through the real MainMenu scene with the simulated store and ads.</summary>
-    public sealed class AppTests
+    public sealed partial class AppTests
     {
         static readonly string[] SaveKeys = { "ki.save", "ki.save.sig" };
 
@@ -41,6 +41,7 @@ namespace KI.Tests
         {
             yield return Quit();
             App.UtcNow = () => DateTime.UtcNow;
+            App.RecordingFrame = 0;
             for (var i = 0; i < SaveKeys.Length; i++) PlayerPrefs.SetString(SaveKeys[i], developersSave[i]);
             PlayerPrefs.Save();
         }

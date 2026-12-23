@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Activates Unity, runs the tests or the Android build, and always returns the licence.
+# Activates Unity, runs the tests, the iOS build or the App Store captures, and always returns the licence.
 # Runs inside the unityci/editor image. Never enable `set -x` here.
 set -uo pipefail
 
@@ -27,8 +27,8 @@ if ! unity -nographics -quit -serial "$serial" -username "$UNITY_EMAIL" -passwor
 fi
 trap 'unity -nographics -quit -returnlicense -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" || true' EXIT
 
-if [ "$1" = Android ]; then
-  unity -nographics -quit -projectPath /project -buildTarget Android -executeMethod KI.EditorTools.CiBuild.Android
+if [ "$1" = iOS ]; then
+  unity -nographics -quit -projectPath /project -buildTarget iOS -executeMethod KI.EditorTools.CiBuild.Ios
   exit $?
 fi
 
@@ -36,7 +36,7 @@ status=0
 run_tests() {
   local platform=$1
   results="/project/test-results/$platform.xml"
-  unity -projectPath /project -runTests -testPlatform "$platform" -testResults "$results" || status=1
+  unity -projectPath /project -runTests -testPlatform "$platform" -testResults "$results" "${@:2}" || status=1
   if [ -f "$results" ]; then
     echo "== SUMMARY $platform"
     grep -m1 -o '<test-run [^>]*>' "$results"
@@ -51,6 +51,10 @@ PY
     status=1
   fi
 }
+if [ "$1" = Listing ]; then
+  KI_LISTING=1 run_tests PlayMode -testFilter 'KI.Tests.AppTests.Listing.*'
+  exit $status
+fi
 run_tests EditMode
 run_tests PlayMode
 

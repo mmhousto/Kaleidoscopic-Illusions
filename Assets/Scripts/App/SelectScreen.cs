@@ -279,7 +279,7 @@ namespace KI
 
         static void DrawThumbnail(Tile tile)
         {
-            if (tile.Texture == null) tile.Texture = new RenderTexture(180, 240, 0);
+            if (tile.Texture == null) tile.Texture = new RenderTexture(270, 360, 0);
             IllusionView.RenderStill(tile.Illusion, tile.Texture);
             tile.Image.texture = tile.Texture;
             tile.Image.color = Color.white;

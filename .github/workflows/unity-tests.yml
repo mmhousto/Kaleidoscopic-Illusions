@@ -11,9 +11,9 @@ permissions:
   contents: read
 
 env:
-  # unityci/editor:ubuntu-6000.7.1f1-base-4 and -android-4, pinned by digest
+  # unityci/editor:ubuntu-6000.7.1f1-base-4 and -ios-4, pinned by digest
   BASE_IMAGE: unityci/editor@sha256:1fc540a6ba39d279bd1dc4c4706036ab455157d3d4eb9d531c0165dac5fd1614
-  ANDROID_IMAGE: unityci/editor@sha256:5b65c239a011da11cd2da05785164d9840a6d72705130e59c4d3e6b200aad1ac
+  IOS_IMAGE: unityci/editor@sha256:6a63600000909c746853f4a48388b812a05e5ff84d0455484e46201c4519a8ea
 
 jobs:
   unity:
@@ -28,7 +28,8 @@ jobs:
       fail-fast: false
       matrix:
         # Two jobs, because a Personal licence allows two activations at once.
-        platform: [Tests, Android]
+        # A commit message with [listing] makes the App Store captures instead of the iOS build.
+        platform: ${{ fromJSON(contains(github.event.head_commit.message, '[listing]') && '["Tests", "Listing"]' || '["Tests", "iOS"]') }}
     steps:
       - name: Check Unity secrets are configured
         env:
@@ -57,7 +58,7 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          UNITY_IMAGE: ${{ matrix.platform == 'Android' && env.ANDROID_IMAGE || env.BASE_IMAGE }}
+          UNITY_IMAGE: ${{ matrix.platform == 'iOS' && env.IOS_IMAGE || env.BASE_IMAGE }}
         run: |
           mkdir -p test-results
           docker run --rm --shm-size=2g \
@@ -68,6 +69,22 @@ jobs:
       - name: Make container-owned files readable
         if: always()
         run: sudo chown -R "$USER" Library test-results Packages || true
+
+      # Printed to the log in pieces, like the screenshots.
+      - name: Pack App Store captures
+        if: matrix.platform == 'Listing'
+        run: |
+          which ffmpeg >/dev/null || { sudo apt-get update -q && sudo apt-get install -yq ffmpeg; } >/dev/null
+          cd test-results/listing
+          for device in iphone ipad; do
+            ffmpeg -v error -framerate 30 -i "preview-$device/%04d.jpg" -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p "preview-$device.mp4"
+          done
+          ls -l *.mp4
+          for file in *.jpg *.mp4; do
+            echo "== FILE $file"
+            base64 -w 60000 "$file"
+            echo "== END"
+          done
 
       # Test results and screenshots only. Artifacts on a public repo are
       # downloadable and are not secret-masked, so Editor logs stay in the

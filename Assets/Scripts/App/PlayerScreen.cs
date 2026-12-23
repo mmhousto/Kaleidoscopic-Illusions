@@ -116,10 +116,10 @@ namespace KI
 
         void Update()
         {
-            controlsFor += Time.unscaledDeltaTime;
+            controlsFor += App.FrameSeconds;
             if (controls.activeSelf && controlsFor > HideControlsAfter) ShowControls(false);
             if (!Autoplay) return;
-            shownFor += Time.unscaledDeltaTime;
+            shownFor += App.FrameSeconds;
             if (shownFor < AutoplaySeconds) return;
             shownFor = 0;
             app.Step(1);
