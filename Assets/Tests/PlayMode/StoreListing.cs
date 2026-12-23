@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -98,8 +99,8 @@ namespace KI.Tests
 
         static void HideControls()
         {
-            var player = App.GetComponentInChildren<PlayerScreen>();
-            player.OnPointerClick(new PointerEventData(EventSystem.current));
+            var player = App.GetComponentsInChildren<Transform>().Single(t => t.name == "Player").gameObject;
+            ExecuteEvents.Execute(player, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
         }
 
         sealed class Film
