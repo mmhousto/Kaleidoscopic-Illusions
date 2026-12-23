@@ -10,11 +10,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  # Newer pushes replace queued runs; a running one finishes and returns its licence.
-  group: unity-tests-${{ github.ref }}
-  cancel-in-progress: false
-
 env:
   # unityci/editor:ubuntu-6000.7.1f1-base-4 and -android-4, pinned by digest
   BASE_IMAGE: unityci/editor@sha256:1fc540a6ba39d279bd1dc4c4706036ab455157d3d4eb9d531c0165dac5fd1614
@@ -25,11 +20,15 @@ jobs:
     name: ${{ matrix.platform }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    concurrency:
+      # Newer pushes replace queued jobs; a running one finishes and returns its licence.
+      group: unity-${{ matrix.platform }}-${{ github.ref }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
-      max-parallel: 2 # a Personal licence allows two activations at once
       matrix:
-        platform: [EditMode, PlayMode, Android]
+        # Two jobs, because a Personal licence allows two activations at once.
+        platform: [Tests, Android]
     steps:
       - name: Check Unity secrets are configured
         env:

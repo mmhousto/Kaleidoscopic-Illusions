@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Activates Unity, runs one test platform (or the Android build), and always returns the licence.
+# Activates Unity, runs the tests or the Android build, and always returns the licence.
 # Runs inside the unityci/editor image. Never enable `set -x` here.
 set -uo pipefail
 
@@ -27,34 +27,36 @@ if ! unity -nographics -quit -serial "$serial" -username "$UNITY_EMAIL" -passwor
 fi
 trap 'unity -nographics -quit -returnlicense -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" || true' EXIT
 
-platform=$1
-if [ "$platform" = Android ]; then
+if [ "$1" = Android ]; then
   unity -nographics -quit -projectPath /project -buildTarget Android -executeMethod KI.EditorTools.CiBuild.Android
   exit $?
 fi
 
-results="/project/test-results/$platform.xml"
 status=0
-unity -projectPath /project -runTests -testPlatform "$platform" -testResults "$results" || status=1
-if [ -f "$results" ]; then
-  echo "== SUMMARY $platform"
-  grep -m1 -o '<test-run [^>]*>' "$results"
-  python3 - "$results" <<'PY' || true
+run_tests() {
+  local platform=$1
+  results="/project/test-results/$platform.xml"
+  unity -projectPath /project -runTests -testPlatform "$platform" -testResults "$results" || status=1
+  if [ -f "$results" ]; then
+    echo "== SUMMARY $platform"
+    grep -m1 -o '<test-run [^>]*>' "$results"
+    python3 - "$results" <<'PY' || true
 import sys, xml.etree.ElementTree as ET
 for c in ET.parse(sys.argv[1]).iter('test-case'):
     if c.get('result') == 'Failed':
         print('FAILED', c.get('fullname'), '\n  ', (c.findtext('failure/message') or '').strip()[:800])
 PY
-else
-  echo "::error::$platform produced no results (compile error?)"
-  status=1
-fi
+  else
+    echo "::error::$platform produced no results (compile error?)"
+    status=1
+  fi
+}
+run_tests EditMode
+run_tests PlayMode
 
 # Screenshots, readable from the job log: base64 between markers.
 for shot in /project/test-results/shots/*.jpg; do
   [ -f "$shot" ] && echo "== SHOT $(basename "$shot") $(base64 -w0 "$shot")"
 done
-if [ "$platform" = EditMode ]; then
-  echo "== LOCK $(base64 -w0 /project/Packages/packages-lock.json)"
-fi
+echo "== LOCK $(base64 -w0 /project/Packages/packages-lock.json)"
 exit $status

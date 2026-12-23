@@ -11,6 +11,7 @@ namespace KI.EditorTools
         public static void Android()
         {
             PlayerSettings.Android.useCustomKeystore = false;
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64; // one is enough to prove it builds
             EditorUserBuildSettings.buildAppBundle = false;
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
