@@ -48,7 +48,7 @@ namespace KI
             safe.gameObject.AddComponent<SafeArea>();
             controls = safe.gameObject;
 
-            var top = Ui.Panel("Caption", safe, new Color(0.04f, 0.03f, 0.09f, 0.85f));
+            var top = Ui.Panel("Caption", safe, new Color(0.04f, 0.03f, 0.09f, 0.97f));
             top.anchorMin = new Vector2(0, 1);
             top.anchorMax = Vector2.one;
             top.pivot = new Vector2(0.5f, 1);
