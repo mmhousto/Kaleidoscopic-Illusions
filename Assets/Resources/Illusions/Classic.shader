@@ -22,12 +22,40 @@ Shader "Illusions/classics/Classic"
 
             float3 illusion(float2 p, float t)
             {
-                float2 q = abs(p);
-                float d = q.x + q.y;
-                float2 g = abs(frac(p * 0.8 + 0.5) - 0.5);
                 float k = _Variant;
-                float s = lerp(g.x + g.y, d, modp(k, 2.0));
-                return hue(k * 0.143 + 0.33) * step(0.5, frac(s * (7.0 + k) - t * 0.4));
+                float2 q = p * 2.2;
+                float2 f = frac(q) - 0.5;
+                float2 id = floor(q);
+                float d = length(f) * 1.0;
+                float h = 0.33 + 0.12 * k;
+                if (k < 1.5) {
+                    d = q.y + 0.35 * floor(q.x * 2.2) * 0.8;
+                }
+                else if (k < 3.5) {
+                    d = length(f);
+                    h = k > 2.5 ? hash(id) : 0.4;
+                }
+                else if (k < 4.5) {
+                    d = min(abs(q.x) + abs(q.y), 9.0);
+                    d = abs(f.x) + abs(f.y);
+                    h = 0.3;
+                }
+                else if (k < 5.5) {
+                    d = max(abs(f.x), abs(f.y));
+                    h = 0.9;
+                }
+                else if (k < 6.5) {
+                    d = (abs(p.x) + abs(p.y)) * 0.8;
+                    h = 0.3;
+                }
+                else {
+                    d = max(abs(f.x) + abs(f.y), 0.12);
+                    h = 0.0;
+                }
+                float3 c = 0.15 + 0.85 * hue(h);
+                float n = k < 1.5 ? 1.0 : 9.0;
+                float v = smoothstep(0.44, 0.56, abs(frac(d * n - t * 0.05) - 0.5) * 2.0);
+                return c * v * (k > 1.5 && k < 3.5 ? step(length(f), 0.49) : 1.0);
             }
 
             KI_FRAG

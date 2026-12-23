@@ -1,9 +1,12 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
 
 namespace KI.Tests
 {
@@ -48,17 +51,55 @@ namespace KI.Tests
                 IllusionView.RenderStill(illusion, target, 20 + f / (float)FramesPerSecond);
                 RenderTexture.active = target;
                 readback.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
-                frames.Add(readback.GetPixels32().Select(c =>
-                {
-                    var linear = ((Color)c).linear;
-                    return 0.2126f * linear.r + 0.7152f * linear.g + 0.0722f * linear.b;
-                }).ToArray());
+                frames.Add(readback.GetPixels32().Select(Luminance).ToArray());
             }
             RenderTexture.active = null;
             Object.Destroy(target);
             Object.Destroy(readback);
 
             Assert.That(FlashingArea(frames), Is.LessThanOrEqualTo(LargestFlashingArea), "Flashes too fast");
+        }
+
+        [UnityTest]
+        public IEnumerator ClassicSceneDoesNotFlash([Values(1, 2, 3, 4, 5, 6, 7)] int number)
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("No graphics device");
+            const int scale = 6; // sample a sharp picture, so thin lines do not alias into false flashes
+            Time.captureDeltaTime = 1f / FramesPerSecond;
+            SceneManager.LoadScene("Trip" + number);
+            yield return null;
+            yield return null;
+            var camera = Camera.main != null ? Camera.main : Object.FindAnyObjectByType<Camera>();
+            var target = new RenderTexture(Width * scale, Height * scale, 24);
+            var readback = new Texture2D(target.width, target.height, TextureFormat.RGBA32, false);
+            camera.targetTexture = target;
+            var frames = new List<float[]>();
+            for (var f = 0; f < FramesPerSecond * Seconds; f++)
+            {
+                yield return null;
+                camera.Render();
+                RenderTexture.active = target;
+                readback.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+                var pixels = readback.GetPixels32();
+                var frame = new float[Width * Height];
+                for (var y = 0; y < Height; y++)
+                    for (var x = 0; x < Width; x++)
+                        frame[y * Width + x] = Luminance(pixels[(y * target.width + x) * scale]);
+                frames.Add(frame);
+            }
+            RenderTexture.active = null;
+            camera.targetTexture = null;
+            Object.Destroy(target);
+            Object.Destroy(readback);
+            Time.captureDeltaTime = 0f;
+            Assert.That(frames[0].Max(), Is.GreaterThan(0.01f), "The picture is blank");
+            Assert.That(FlashingArea(frames), Is.LessThanOrEqualTo(LargestFlashingArea), "Flashes too fast");
+        }
+
+        static float Luminance(Color32 color)
+        {
+            var linear = ((Color)color).linear;
+            return 0.2126f * linear.r + 0.7152f * linear.g + 0.0722f * linear.b;
         }
 
         [Test]
