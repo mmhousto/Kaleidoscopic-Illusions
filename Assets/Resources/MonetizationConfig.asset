@@ -22,6 +22,7 @@ MonoBehaviour:
     rewardedUnit: d6g3vcm66w1roo0h
     interstitialUnit: dzdymcldnd72n0wr
     bannerUnit: dd80nw3h5degxmvt
+    placement: Game_Screen
   childDirected: 0
   googlePlayPublicKey: 
   privacyPolicyUrl: https://mms-gaming.com/OurGames/PrivacyPolicy.html

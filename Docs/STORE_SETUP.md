@@ -54,7 +54,7 @@ Ads are off until these are filled in. The app never gives a free reward when ad
 
 1. In the LevelPlay dashboard, add the iOS app.
 2. Create a Rewarded, an Interstitial and a Banner ad unit.
-3. In Unity, open `Assets/Resources/MonetizationConfig` and paste the iOS app key and ad unit IDs. They are public identifiers, not secrets.
+3. In Unity, open `Assets/Resources/MonetizationConfig` and paste the iOS app key and ad unit IDs. They are public identifiers, not secrets. All three ad types use the placement named there, `Game_Screen`; it must match the dashboard exactly. The dashboard's reward name and amount are not used: watching an ad always gives the trial set in the app.
 4. Open the project in the Unity Editor. The core LevelPlay SDK is already listed in `Assets/LevelPlay/Editor`. In Ads Mediation > Network Manager, install the ad networks you want, starting with Unity Ads, then commit the files it adds.
 5. External Dependency Manager generates the Podfile when you build, so CocoaPods must be installed on the Mac.
 6. Add the `app-ads.txt` lines LevelPlay gives you to your developer website.

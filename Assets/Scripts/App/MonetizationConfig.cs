@@ -15,6 +15,8 @@ namespace KI
             public string rewardedUnit = "";
             public string interstitialUnit = "";
             public string bannerUnit = "";
+            [Tooltip("The LevelPlay placement every ad is reported under. It must match the dashboard exactly.")]
+            public string placement = "Game_Screen";
         }
 
         [Header("LevelPlay dashboard. Ads stay off while the app key is empty.")]

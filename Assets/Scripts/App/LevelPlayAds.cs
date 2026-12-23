@@ -14,6 +14,8 @@ namespace KI
     {
         const float FirstRetry = 15f;
         const float LongestRetry = 240f;
+        // On iOS a banner load can be dropped without any callback, so it is tried again after this long.
+        const float BannerTimeout = 90f;
 
         MonetizationConfig config;
         MonetizationConfig.AdKeys keys;
@@ -22,6 +24,7 @@ namespace KI
         LevelPlayBannerAd banner;
         float rewardedRetry = FirstRetry;
         float interstitialRetry = FirstRetry;
+        float bannerRetry = FirstRetry;
         bool started;
         bool initialised;
         bool bannerWanted;
@@ -30,8 +33,8 @@ namespace KI
         Action onRewardedClosed;
         Action onInterstitialClosed;
 
-        public bool RewardedReady => rewarded != null && rewarded.IsAdReady();
-        public bool InterstitialReady => interstitial != null && interstitial.IsAdReady();
+        public bool RewardedReady => rewarded != null && rewarded.IsAdReady() && !LevelPlayRewardedAd.IsPlacementCapped(keys.placement);
+        public bool InterstitialReady => interstitial != null && interstitial.IsAdReady() && !LevelPlayInterstitialAd.IsPlacementCapped(keys.placement);
         public event Action RewardedReadyChanged;
         public event Action<bool> BannerVisibleChanged;
 
@@ -118,14 +121,14 @@ namespace KI
             if (!RewardedReady) { closed(); return; }
             onEarned = earned;
             onRewardedClosed = closed;
-            rewarded.ShowAd();
+            rewarded.ShowAd(keys.placement);
         }
 
         public void ShowInterstitial(Action closed)
         {
             if (!InterstitialReady) { closed(); return; }
             onInterstitialClosed = closed;
-            interstitial.ShowAd();
+            interstitial.ShowAd(keys.placement);
         }
 
         void OnRewardedLoaded(LevelPlayAdInfo _)
@@ -193,11 +196,13 @@ namespace KI
                     .SetPosition(LevelPlayBannerPosition.BottomCenter)
                     .SetRespectSafeArea(true)
                     .SetDisplayOnLoad(false)
+                    .SetPlacementName(keys.placement)
                     .Build();
                 banner = new LevelPlayBannerAd(keys.bannerUnit, settings);
                 banner.OnAdLoaded += OnBannerLoaded;
-                banner.LoadAd();
+                banner.OnAdLoadFailed += OnBannerLoadFailed;
             }
+            if (bannerWanted && banner != null && !bannerLoaded && !IsInvoking(nameof(LoadBanner))) LoadBanner();
             if (banner == null || !bannerLoaded) return;
             if (bannerWanted) { banner.ShowAd(); banner.ResumeAutoRefresh(); }
             else { banner.HideAd(); banner.PauseAutoRefresh(); }
@@ -208,7 +213,24 @@ namespace KI
         {
             if (bannerLoaded) return;
             bannerLoaded = true;
+            CancelInvoke(nameof(LoadBanner));
             UpdateBanner();
+        }
+
+        void OnBannerLoadFailed(LevelPlayAdError error)
+        {
+            Debug.LogWarning($"Banner failed to load: {error.ErrorCode} {error.ErrorMessage}");
+            if (bannerLoaded) return; // a failed refresh; LevelPlay keeps the old banner and refreshes again
+            CancelInvoke(nameof(LoadBanner));
+            Invoke(nameof(LoadBanner), bannerRetry);
+            bannerRetry = Mathf.Min(bannerRetry * 2f, LongestRetry);
+        }
+
+        void LoadBanner()
+        {
+            if (banner == null || bannerLoaded || !bannerWanted) return;
+            Invoke(nameof(LoadBanner), BannerTimeout);
+            banner.LoadAd();
         }
 
         static Action Take(ref Action action)
@@ -242,6 +264,7 @@ namespace KI
             if (banner != null)
             {
                 banner.OnAdLoaded -= OnBannerLoaded;
+                banner.OnAdLoadFailed -= OnBannerLoadFailed;
                 banner.DestroyAd();
             }
         }
