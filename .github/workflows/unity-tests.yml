@@ -1,0 +1,67 @@
+name: Unity tests
+
+# Push/manual only, never pull_request: this repo is public and the job uses
+# Unity account secrets.
+on:
+  push:
+    branches: ['claude/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # One Unity activation at a time.
+  group: unity-license
+  cancel-in-progress: false
+
+env:
+  # unityci/editor:ubuntu-2022.3.62f2-base-3, pinned by digest
+  UNITY_IMAGE: unityci/editor@sha256:abd8902a383123b7b541e49766dc19b23cab090898a0c1d651c5084d1b7535ba
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check Unity secrets are configured
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          missing=0
+          for name in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::Repository secret $name is not set"; missing=1; fi
+          done
+          exit $missing
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Free disk space for the Editor image
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Run EditMode and PlayMode tests
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          mkdir -p test-results
+          docker run --rm \
+            -e UNITY_LICENSE -e UNITY_EMAIL -e UNITY_PASSWORD \
+            -v "$PWD:/project" -w /project \
+            "$UNITY_IMAGE" bash .github/scripts/unity-tests.sh
+
+      # Test XML only. Artifacts on a public repo are downloadable and are not
+      # secret-masked, so Editor logs stay in the (masked) job log.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: test-results/*.xml
+          if-no-files-found: ignore
