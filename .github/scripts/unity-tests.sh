@@ -55,7 +55,7 @@ run_tests EditMode
 run_tests PlayMode
 
 # Screenshots, readable from the job log: base64 between markers.
-for shot in /project/test-results/shots/*.jpg; do
+for shot in /project/test-results/shots/*.jpg /project/test-results/store/*.jpg; do
   [ -f "$shot" ] && echo "== SHOT $(basename "$shot") $(base64 -w0 "$shot")"
 done
 echo "== LOCK $(base64 -w0 /project/Packages/packages-lock.json)"

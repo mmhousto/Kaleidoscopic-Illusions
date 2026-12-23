@@ -79,5 +79,6 @@ jobs:
           path: |
             test-results/*.xml
             test-results/shots/*.jpg
+            test-results/store/*.jpg
             Packages/packages-lock.json
           if-no-files-found: ignore

@@ -320,8 +320,44 @@ namespace KI.Tests
             }
         }
 
+        /// <summary>
+        /// Makes the App Review screenshot for every product: the screen it is
+        /// bought on, at the size of a 6.7-inch iPhone held sideways.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator StoreReviewScreenshots()
+        {
+            yield return PassFirstRun();
+            for (var i = 0; i < 60; i++) yield return null; // menu tiles are drawn a few per frame
+            Ads.SetBannerWanted(false); // the simulated banner is only an empty strip
+            var wanted = Products.All.ToList();
+            foreach (var season in Catalog.Seasons)
+            {
+                yield return StoreScreenshot(season.PassId, wanted);
+                yield return StoreScreenshot(season.UltimateId, wanted);
+                foreach (var pack in season.Packs)
+                {
+                    App.Open(pack.Illusions.First(i => i != App.Entitlements.DailyIllusion));
+                    yield return null;
+                    Assert.That(Find("Buy pack"), Is.Not.Null, pack.Id);
+                    yield return StoreScreenshot(pack.ProductId, wanted);
+                    yield return Click("Close");
+                }
+            }
+            yield return Click("Settings");
+            yield return StoreScreenshot(Products.RemoveAds, wanted);
+            Assert.That(wanted, Is.Empty, "Every product needs a screenshot");
+        }
+
+        static IEnumerator StoreScreenshot(string productId, System.Collections.Generic.List<string> wanted)
+        {
+            wanted.Remove(productId);
+            var name = productId.Substring(productId.IndexOf("illusions.", StringComparison.Ordinal) + "illusions.".Length);
+            yield return Screenshot(name, 2796, 1290, "store", 92);
+        }
+
         /// <summary>Draws the interface through a camera, because batch mode has no screen to capture.</summary>
-        static IEnumerator Screenshot(string name, int width = 540, int height = 960)
+        static IEnumerator Screenshot(string name, int width = 540, int height = 960, string folder = "shots", int quality = 60)
         {
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) yield break;
             var canvas = App.GetComponentInChildren<Canvas>();
@@ -339,8 +375,8 @@ namespace KI.Tests
             var picture = new Texture2D(width, height, TextureFormat.RGB24, false);
             picture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
             RenderTexture.active = previous;
-            Directory.CreateDirectory("test-results/shots");
-            File.WriteAllBytes($"test-results/shots/{name}.jpg", picture.EncodeToJPG(60));
+            Directory.CreateDirectory("test-results/" + folder);
+            File.WriteAllBytes($"test-results/{folder}/{name}.jpg", picture.EncodeToJPG(quality));
 
             camera.targetTexture = null;
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
