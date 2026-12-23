@@ -18,10 +18,10 @@ MonoBehaviour:
     interstitialUnit: 
     bannerUnit: 
   ios:
-    appKey: 
-    rewardedUnit: 
-    interstitialUnit: 
-    bannerUnit: 
+    appKey: 6255285
+    rewardedUnit: d6g3vcm66w1roo0h
+    interstitialUnit: dzdymcldnd72n0wr
+    bannerUnit: dd80nw3h5degxmvt
   childDirected: 0
   googlePlayPublicKey: 
-  privacyPolicyUrl: 
+  privacyPolicyUrl: https://mms-gaming.com/OurGames/PrivacyPolicy.html
