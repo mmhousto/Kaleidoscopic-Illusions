@@ -3,6 +3,11 @@
 ## 1. In-app purchases (17)
 
 All are **Non-Consumable**. Use the same product IDs in App Store Connect and Play Console.
+Each product has two files in `Store`, named after the end of its ID:
+
+- `Store/Images/<name>.png` (1024 x 1024) is the product's promotional image.
+- `Store/ReviewScreenshots/<name>.jpg` (2796 x 1290) is its App Review screenshot. The `StoreReviewScreenshots` test makes these again after a change to the menu.
+
 A season pass is a one-time purchase that never expires, so it is not a subscription.
 An ID can never be changed or reused once created, so copy and paste it.
 Use the display name as the reference name too.
