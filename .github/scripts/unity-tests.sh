@@ -13,7 +13,13 @@ if [ -z "$serial" ]; then
 fi
 echo "::add-mask::$serial"
 
-unity() { unity-editor -batchmode -logFile - "$@"; }
+# Job logs of this repo are public. Unity prints most of the serial and part of
+# an access token, so licensing lines never reach the log. pipefail keeps the
+# Editor's exit code.
+unity() {
+  unity-editor -batchmode -logFile - "$@" 2>&1 \
+    | { grep --line-buffered -viE 'licensing::|serial number|access token|\[Performance\]|##utp:' || true; }
+}
 
 if ! unity -nographics -quit -serial "$serial" -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD"; then
   echo "::error::Unity licence activation failed"
