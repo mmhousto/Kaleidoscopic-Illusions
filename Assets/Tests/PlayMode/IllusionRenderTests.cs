@@ -10,7 +10,7 @@ namespace KI.Tests
     /// <summary>Renders every shader illusion for real and checks it is visible and safe to watch.</summary>
     public sealed class IllusionRenderTests
     {
-        const int Width = 36, Height = 64, FramesPerSecond = 20, Seconds = 3;
+        const int Width = 37, Height = 65, FramesPerSecond = 20, Seconds = 3;
         // WCAG 2.3.1: at most three flashes (six opposing changes) in any second,
         // measured over a much smaller share of the picture than WCAG allows.
         const int MostSwingsPerSecond = 6;
@@ -19,7 +19,24 @@ namespace KI.Tests
         static IEnumerable<string> ShaderIllusions => Catalog.AllIllusions.Where(i => i.Scene == null).Select(i => i.Id);
 
         [Test]
-        public void IsVisibleAndDoesNotFlash([ValueSource(nameof(ShaderIllusions))] string id)
+        public void IsVisible([ValueSource(nameof(ShaderIllusions))] string id)
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("No graphics device");
+            // Large enough that thin grid lines cannot fall between the pixels.
+            var target = new RenderTexture(181, 317, 0);
+            var readback = new Texture2D(181, 317, TextureFormat.RGBA32, false);
+            IllusionView.RenderStill(Catalog.Find(id), target);
+            RenderTexture.active = target;
+            readback.ReadPixels(new Rect(0, 0, 181, 317), 0, 0);
+            RenderTexture.active = null;
+            var brightness = readback.GetPixels32().Select(c => c.r + c.g + c.b).ToList();
+            Object.Destroy(target);
+            Object.Destroy(readback);
+            Assert.That(brightness.Max() - brightness.Min(), Is.GreaterThan(100), "The picture is blank");
+        }
+
+        [Test]
+        public void DoesNotFlash([ValueSource(nameof(ShaderIllusions))] string id)
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("No graphics device");
             var illusion = Catalog.Find(id);
@@ -41,7 +58,6 @@ namespace KI.Tests
             Object.Destroy(target);
             Object.Destroy(readback);
 
-            Assert.That(frames[0].Max() - frames[0].Min(), Is.GreaterThan(0.05f), "The picture is blank");
             Assert.That(FlashingArea(frames), Is.LessThanOrEqualTo(LargestFlashingArea), "Flashes too fast");
         }
 

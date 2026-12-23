@@ -246,8 +246,8 @@ namespace KI.Tests
             yield return PassFirstRun();
             yield return Click("Settings");
             yield return Click("Ad choices");
-            yield return Click("Ads personalised");
-            Assert.That(App.Save.adConsent, Is.EqualTo(AdConsent.Personalised));
+            yield return Click("Ads personalized");
+            Assert.That(App.Save.adConsent, Is.EqualTo(AdConsent.Personalized));
         }
 
         [UnityTest]
@@ -273,6 +273,7 @@ namespace KI.Tests
             yield return Click("Ads limited");
             for (var i = 0; i < 60; i++) yield return null;
             yield return Screenshot("3-menu");
+            yield return Screenshot("3-menu-wide", 960, 540);
             var scroll = App.GetComponentInChildren<ScrollRect>();
             scroll.verticalNormalizedPosition = 0.8f;
             yield return Screenshot("4-packs");
@@ -281,37 +282,36 @@ namespace KI.Tests
             yield return Click("Close");
             yield return Click("Settings");
             yield return Screenshot("6-settings");
+            yield return Screenshot("6-settings-wide", 960, 540);
             yield return Click("Close");
             yield return Click("MirrorBloom");
             yield return Screenshot("7-player");
-            App.Open(Catalog.Find("Classic7"));
-            yield return null;
-            yield return null;
-            yield return Screenshot("8-classic");
+            for (var n = 1; n <= 7; n++)
+            {
+                App.Open(Catalog.Find("Classic" + n));
+                yield return new WaitForSecondsRealtime(1.5f);
+                yield return Screenshot("8-classic" + n, 270, 480);
+            }
         }
 
         /// <summary>Draws the interface through a camera, because batch mode has no screen to capture.</summary>
-        static IEnumerator Screenshot(string name)
+        static IEnumerator Screenshot(string name, int width = 540, int height = 960)
         {
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) yield break;
             var canvas = App.GetComponentInChildren<Canvas>();
-            var target = new RenderTexture(540, 960, 24);
+            var target = new RenderTexture(width, height, 24);
             var camera = Camera.main != null ? Camera.main : new GameObject("Shot").AddComponent<Camera>();
             camera.targetTexture = target;
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
             canvas.worldCamera = camera;
             canvas.planeDistance = camera.nearClipPlane + 0.1f;
             for (var i = 0; i < 4; i++) yield return null;
-            // App picks its layout from the real screen, so set the portrait one here.
-            canvas.GetComponent<CanvasScaler>().referenceResolution = new Vector2(1080, 1920);
-            canvas.GetComponent<CanvasScaler>().matchWidthOrHeight = 0;
-            Canvas.ForceUpdateCanvases();
             camera.Render();
 
             var previous = RenderTexture.active;
             RenderTexture.active = target;
-            var picture = new Texture2D(540, 960, TextureFormat.RGB24, false);
-            picture.ReadPixels(new Rect(0, 0, 540, 960), 0, 0);
+            var picture = new Texture2D(width, height, TextureFormat.RGB24, false);
+            picture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
             RenderTexture.active = previous;
             Directory.CreateDirectory("test-results/shots");
             File.WriteAllBytes($"test-results/shots/{name}.jpg", picture.EncodeToJPG(60));

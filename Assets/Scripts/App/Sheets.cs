@@ -5,6 +5,19 @@ using UnityEngine.UI;
 
 namespace KI
 {
+    /// <summary>Scales a dialog down when it is taller than the screen, as Settings is in landscape.</summary>
+    sealed class ShrinkToFit : MonoBehaviour
+    {
+        const float MostOfScreen = 0.94f;
+
+        void LateUpdate()
+        {
+            var card = (RectTransform)transform;
+            var room = ((RectTransform)card.parent).rect.height * MostOfScreen;
+            if (card.rect.height > 0) card.localScale = Vector3.one * Mathf.Min(1f, room / card.rect.height);
+        }
+    }
+
     /// <summary>Dialogs that sit on top of the current screen.</summary>
     sealed class Sheets
     {
@@ -42,6 +55,7 @@ namespace KI
             card.anchorMin = card.anchorMax = card.pivot = new Vector2(0.5f, 0.5f);
             card.sizeDelta = new Vector2(940, 0);
             card.Column(26, 48);
+            card.gameObject.AddComponent<ShrinkToFit>();
             card.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             Ui.Label(title, card, 50, Ui.Text, TextAlignmentOptions.Center, true);
             return card;
@@ -64,8 +78,8 @@ namespace KI
             Body("Ads pay for the free illusions. With your permission, our ad partners use data from this device to show ads that fit you.\n\n"
                  + "If you say no, you still see ads and nothing else changes. You can switch at any time in Settings.", card);
             // Both answers look the same on purpose: this has to be a free choice.
-            Ui.TextButton("Ads personalised", "Yes, personalise my ads", card, Ui.Button, () => chosen(AdConsent.Personalised));
-            Ui.TextButton("Ads limited", "No, don't personalise", card, Ui.Button, () => chosen(AdConsent.Limited));
+            Ui.TextButton("Ads personalized", "Yes, personalize my ads", card, Ui.Button, () => chosen(AdConsent.Personalized));
+            Ui.TextButton("Ads limited", "No, don't personalize", card, Ui.Button, () => chosen(AdConsent.Limited));
             PrivacyLink(card);
         }
 

@@ -43,7 +43,7 @@ namespace KI
         public MonetizationConfig Config { get; private set; }
 
         public bool AdsEnabled => !(Ads is NoAds);
-        public bool IsLandscape => Screen.width > Screen.height;
+        public bool IsLandscape => canvas.pixelRect.width > canvas.pixelRect.height;
         public Illusion Playing => player.Current;
 
         void Awake()

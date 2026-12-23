@@ -54,4 +54,7 @@ fi
 for shot in /project/test-results/shots/*.jpg; do
   [ -f "$shot" ] && echo "== SHOT $(basename "$shot") $(base64 -w0 "$shot")"
 done
+if [ "$platform" = EditMode ]; then
+  echo "== LOCK $(base64 -w0 /project/Packages/packages-lock.json)"
+fi
 exit $status

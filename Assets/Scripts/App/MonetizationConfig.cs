@@ -21,7 +21,7 @@ namespace KI
         public AdKeys android = new AdKeys();
         public AdKeys ios = new AdKeys();
 
-        [Header("True if the app is aimed at children: no personalised ads, no tracking prompt.")]
+        [Header("True if the app is aimed at children: no personalized ads, no tracking prompt.")]
         public bool childDirected;
 
         [Header("Play Console > Monetization setup > Licensing (base64). Enables receipt checks.")]

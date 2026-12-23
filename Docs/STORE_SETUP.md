@@ -52,14 +52,14 @@ Ads are off until these are filled in. The app never gives a free reward when ad
 5. Android: run External Dependency Manager > Android Resolver > Resolve before building.
 6. Add the `app-ads.txt` lines LevelPlay gives you to your developer website.
 
-If you show personalised ads in the EEA, UK or Switzerland, Google and some other networks need a certified consent platform (CMP). The app's own question covers LevelPlay's consent setting, but it is not a certified CMP. Add one before turning those networks on there.
+If you show personalized ads in the EEA, UK or Switzerland, Google and some other networks need a certified consent platform (CMP). The app's own question covers LevelPlay's consent setting, but it is not a certified CMP. Add one before turning those networks on there.
 
 ## 3. Also needed before release
 
 - **Privacy policy:** publish one and put its https address in `MonetizationConfig`. Both stores require it.
 - **Google Play public key:** copy it from Play Console > Monetization setup into `MonetizationConfig`. It turns on receipt checks on Android.
 - **App privacy forms:** declare device identifiers and advertising data in App Store Connect and in Play's Data safety form, and answer yes to Play's advertising ID question.
-- **Audience:** the app is set up for a general audience. If you aim it at children, tick `childDirected` in `MonetizationConfig`, which turns off personalised ads, and follow each store's rules for kids' apps.
+- **Audience:** the app is set up for a general audience. If you aim it at children, tick `childDirected` in `MonetizationConfig`, which turns off personalized ads, and follow each store's rules for kids' apps.
 - **Upload key:** `Keys/uploadKey.keystore` is in this public repository. Ask Google for an upload key reset (Play Console > App integrity), and keep the new key out of the repository. Deleting the file is not enough, because it stays in the history.
 - **Version:** set to 2.0, build 2. Raise the build number if you have already uploaded a higher one.
 

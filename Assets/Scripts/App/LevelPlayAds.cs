@@ -53,8 +53,8 @@ namespace KI
         IEnumerator Initialise(AdConsent consent)
         {
 #if UNITY_IOS
-            // Only ask Apple's tracking question if the player already said yes to personalised ads.
-            if (consent == AdConsent.Personalised && !config.childDirected
+            // Only ask Apple's tracking question if the player already said yes to personalized ads.
+            if (consent == AdConsent.Personalized && !config.childDirected
                 && ATTrackingStatusBinding.GetAuthorizationTrackingStatus() == ATTrackingStatusBinding.AuthorizationTrackingStatus.NOT_DETERMINED)
             {
                 ATTrackingStatusBinding.RequestAuthorizationTracking();
@@ -72,9 +72,9 @@ namespace KI
 
         public void SetConsent(AdConsent consent)
         {
-            var personalised = consent == AdConsent.Personalised && !config.childDirected;
-            LevelPlayPrivacySettings.SetGDPRConsent(personalised);
-            LevelPlayPrivacySettings.SetCCPA(!personalised);
+            var personalized = consent == AdConsent.Personalized && !config.childDirected;
+            LevelPlayPrivacySettings.SetGDPRConsent(personalized);
+            LevelPlayPrivacySettings.SetCCPA(!personalized);
         }
 
         void OnInitFailed(LevelPlayInitError error)

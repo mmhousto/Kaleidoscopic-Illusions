@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace KI
 {
-    public enum AdConsent { NotAsked, Personalised, Limited }
+    public enum AdConsent { NotAsked, Personalized, Limited }
 
     [Serializable]
     public sealed class SaveData
