@@ -50,8 +50,8 @@ Ads are off until these are filled in. The app never gives a free reward when ad
 1. In the LevelPlay dashboard, add the iOS and Android apps.
 2. For each app, create a Rewarded, an Interstitial and a Banner ad unit.
 3. In Unity, open `Assets/Resources/MonetizationConfig` and paste the app keys and ad unit IDs. They are public identifiers, not secrets.
-4. Open the project once in the Unity Editor and accept LevelPlay's prompts, so it installs its native SDK. Commit what it adds under `Assets/LevelPlay`.
-5. Android: run External Dependency Manager > Android Resolver > Resolve before building.
+4. Open the project in the Unity Editor. The core LevelPlay SDK is already listed in `Assets/LevelPlay/Editor`. In Ads Mediation > Network Manager, install the ad networks you want, starting with Unity Ads, then commit the files it adds.
+5. Android: let External Dependency Manager enable its Gradle templates when it asks, then choose Assets > External Dependency Manager > Android Resolver > Resolve. iOS: it generates the Podfile when you build, so CocoaPods must be installed on the Mac.
 6. Add the `app-ads.txt` lines LevelPlay gives you to your developer website.
 
 If you show personalized ads in the EEA, UK or Switzerland, Google and some other networks need a certified consent platform (CMP). The app's own question covers LevelPlay's consent setting, but it is not a certified CMP. Add one before turning those networks on there.
