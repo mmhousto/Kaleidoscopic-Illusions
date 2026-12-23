@@ -11,18 +11,23 @@ permissions:
   contents: read
 
 concurrency:
-  # One Unity activation at a time.
-  group: unity-license
+  # Newer pushes replace queued runs; a running one finishes and returns its licence.
+  group: unity-tests-${{ github.ref }}
   cancel-in-progress: false
 
 env:
-  # unityci/editor:ubuntu-2022.3.62f2-base-3, pinned by digest
-  UNITY_IMAGE: unityci/editor@sha256:abd8902a383123b7b541e49766dc19b23cab090898a0c1d651c5084d1b7535ba
+  # unityci/editor:ubuntu-6000.7.1f1-base-4, pinned by digest
+  UNITY_IMAGE: unityci/editor@sha256:1fc540a6ba39d279bd1dc4c4706036ab455157d3d4eb9d531c0165dac5fd1614
 
 jobs:
   test:
+    name: ${{ matrix.platform }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [EditMode, PlayMode]
     steps:
       - name: Check Unity secrets are configured
         env:
@@ -40,12 +45,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Free disk space for the Editor image
-        run: |
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
-          df -h /
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: library-${{ matrix.platform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/manifest.json') }}-${{ github.sha }}
+          restore-keys: library-${{ matrix.platform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/manifest.json') }}-
 
-      - name: Run EditMode and PlayMode tests
+      - name: Run tests
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -55,13 +61,21 @@ jobs:
           docker run --rm \
             -e UNITY_LICENSE -e UNITY_EMAIL -e UNITY_PASSWORD \
             -v "$PWD:/project" -w /project \
-            "$UNITY_IMAGE" bash .github/scripts/unity-tests.sh
+            "$UNITY_IMAGE" bash .github/scripts/unity-tests.sh ${{ matrix.platform }}
 
-      # Test XML only. Artifacts on a public repo are downloadable and are not
-      # secret-masked, so Editor logs stay in the (masked) job log.
+      - name: Make container-owned files readable
+        if: always()
+        run: sudo chown -R "$USER" Library test-results Packages || true
+
+      # Test results and screenshots only. Artifacts on a public repo are
+      # downloadable and are not secret-masked, so Editor logs stay in the
+      # (masked) job log.
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: test-results
-          path: test-results/*.xml
+          name: results-${{ matrix.platform }}
+          path: |
+            test-results/*.xml
+            test-results/*.png
+            Packages/packages-lock.json
           if-no-files-found: ignore

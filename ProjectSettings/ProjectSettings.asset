@@ -160,6 +160,7 @@ PlayerSettings:
   applicationIdentifier:
     Android: com.MorganHouston.KaleidoscopicIllusions
     Standalone: com.MorganHouston.KaleidoscopicIllusions
+    iPhone: com.MorganHouston.KaleidoscopicIllusions
   buildNumber:
     Standalone: 0
     VisionOS: 0
@@ -167,8 +168,8 @@ PlayerSettings:
     tvOS: 0
   overrideDefaultApplicationIdentifier: 0
   AndroidBundleVersionCode: 1
-  AndroidMinSdkVersion: 22
-  AndroidTargetSdkVersion: 34
+  AndroidMinSdkVersion: 26
+  AndroidTargetSdkVersion: 36
   AndroidPreferredInstallLocation: 1
   aotOptions: 
   stripEngineCode: 1

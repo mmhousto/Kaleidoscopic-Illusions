@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Activates Unity, runs both test platforms, and always returns the licence.
+# Activates Unity, runs one test platform, and always returns the licence.
 # Runs inside the unityci/editor image. Never enable `set -x` here.
 set -uo pipefail
 
@@ -21,16 +21,21 @@ if ! unity -nographics -quit -serial "$serial" -username "$UNITY_EMAIL" -passwor
 fi
 trap 'unity -nographics -quit -returnlicense -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" || true' EXIT
 
+platform=$1
+results="/project/test-results/$platform.xml"
 status=0
-for platform in EditMode PlayMode; do
-  echo "== $platform tests"
-  results="/project/test-results/$platform.xml"
-  unity -projectPath /project -runTests -testPlatform "$platform" -testResults "$results" || status=1
-  if [ -f "$results" ]; then
-    grep -m1 -o '<test-run [^>]*>' "$results"
-  else
-    echo "::error::$platform produced no results (compile error?)"
-    status=1
-  fi
-done
+unity -projectPath /project -runTests -testPlatform "$platform" -testResults "$results" || status=1
+if [ -f "$results" ]; then
+  echo "== SUMMARY $platform"
+  grep -m1 -o '<test-run [^>]*>' "$results"
+  python3 - "$results" <<'PY' || true
+import sys, xml.etree.ElementTree as ET
+for c in ET.parse(sys.argv[1]).iter('test-case'):
+    if c.get('result') == 'Failed':
+        print('FAILED', c.get('fullname'), '\n  ', (c.findtext('failure/message') or '').strip()[:800])
+PY
+else
+  echo "::error::$platform produced no results (compile error?)"
+  status=1
+fi
 exit $status
