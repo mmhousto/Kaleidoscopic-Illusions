@@ -10,6 +10,7 @@ namespace KI.EditorTools
     /// <summary>Unsigned test build for CI. It never touches the release keystore.</summary>
     public static class CiBuild
     {
+        const string Output = "test-results/ci.apk";
         const string PluginFolder = "Assets/Plugins/Android";
 
         public static void Android()
@@ -23,11 +24,11 @@ namespace KI.EditorTools
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
-                    locationPathName = "test-results/ci.apk",
+                    locationPathName = Output,
                     target = BuildTarget.Android
                 });
                 var summary = report.summary;
-                Console.WriteLine($"== BUILD {summary.result}, {summary.totalErrors} errors, {summary.totalSize / 1048576} MB");
+                Console.WriteLine($"== BUILD {summary.result}, {summary.totalErrors} errors, APK {(File.Exists(Output) ? new FileInfo(Output).Length / 1048576 : 0)} MB");
                 EditorApplication.Exit(summary.result == BuildResult.Succeeded ? 0 : 1);
             }
             catch (Exception e)

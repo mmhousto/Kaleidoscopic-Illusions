@@ -13,7 +13,7 @@ namespace KI
                 I("MirrorBloom", "Mirror Bloom", "One pattern, reflected twelve times.")),
 
             Free("classics", "Classics", "The original seven",
-                Classic(1, "Zigzag Drift", 0.1f), Classic(2, "Ring Field", 0.2f), Classic(3, "Rainbow Rings", 0.08f), Classic(4, "Diamond Field", 0.15f),
+                Classic(1, "Ring Trio", 0.1f), Classic(2, "Ring Field", 0.2f), Classic(3, "Rainbow Rings", 0.08f), Classic(4, "Diamond Field", 0.15f),
                 Classic(5, "Square Maze"), Classic(6, "Giant Diamonds"), Classic(7, "Diamond Quilt")),
 
             Paid("opart", "Op Art", "Black, white and impossible to hold still",
