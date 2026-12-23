@@ -3,6 +3,7 @@
 ## 1. In-app purchases (17)
 
 All are **Non-Consumable**. Use the same product IDs in App Store Connect and Play Console.
+A season pass is a one-time purchase that never expires, so it is not a subscription.
 An ID can never be changed or reused once created, so copy and paste it.
 Use the display name as the reference name too.
 
@@ -22,9 +23,9 @@ Use the display name as the reference name too.
 | `com.morganhouston.kaleidoscopicillusions.pack.candy` | Candy Pop Pack | Six sweet, colorful illusions | $1.99 |
 | `com.morganhouston.kaleidoscopicillusions.pack.clockwork` | Clockwork Pack | Six brass and clockwork illusions | $1.99 |
 | `com.morganhouston.kaleidoscopicillusions.pack.jewels` | Jewel Box Pack | Six sparkling gemstone illusions | $1.99 |
-| `com.morganhouston.kaleidoscopicillusions.allpacks` | All Packs | Every illusion pack, now and in the future | $9.99 |
+| `com.morganhouston.kaleidoscopicillusions.season1` | Season 1 Pass | All 14 Season 1 packs, yours to keep | $9.99 |
 | `com.morganhouston.kaleidoscopicillusions.removeads` | Remove Ads | No banners and no ads between illusions | $2.99 |
-| `com.morganhouston.kaleidoscopicillusions.ultimate` | Ultimate | Every pack, now and future, plus no ads | $11.99 |
+| `com.morganhouston.kaleidoscopicillusions.season1.ultimate` | Season 1 Ultimate | All 14 Season 1 packs, plus no ads | $11.99 |
 
 **App Store Connect:** open your app > Monetization > In-App Purchases > +.
 For each product:
@@ -65,10 +66,14 @@ If you show personalized ads in the EEA, UK or Switzerland, Google and some othe
 - **Upload key:** `Keys/uploadKey.keystore` is in this public repository. Ask Google for an upload key reset (Play Console > App integrity), and keep the new key out of the repository. Deleting the file is not enough, because it stays in the history.
 - **Version:** set to 2.0, build 2. Raise the build number if you have already uploaded a higher one.
 
-## Adding another pack
+## Releasing another season
 
 1. Add the shaders to `Assets/Resources/Illusions`. Copy an existing one and keep the flash-safety rule in `Assets/Shaders/KICommon.cginc`.
-2. Add a `Paid(...)` entry in `Assets/Scripts/Core/CatalogData.cs`.
-3. Add its row to the table above and create the product in both stores.
+2. Copy `Assets/Scripts/Core/Season1.cs` to `Season2.cs`, change the number and fill in its `Paid(...)` packs.
+3. Add `Season2()` to `DefineSeasons` in `CatalogData.cs`. The menu, prices and offers follow from that, and the newest season is shown first.
+4. Add rows to the table above for each pack, `season2` and `season2.ultimate`. Create the same products in both stores.
+5. Raise the app version and submit the update together with the new products.
 
-The tests check that every shader compiles, shows a picture and does not flash. Owners of All Packs and Ultimate get new packs automatically.
+A pass covers its own season only, so Season 1 owners can buy Season 2. An Ultimate removes ads for good, and later seasons then offer that player only the plain pass. Do not add packs to a season after release unless you want its pass owners to get them free.
+
+The tests check that every shader compiles, shows a picture and does not flash.

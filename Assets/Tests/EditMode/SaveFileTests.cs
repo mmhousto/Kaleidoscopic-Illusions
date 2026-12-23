@@ -27,7 +27,7 @@ namespace KI.Tests
         static void SaveSample(string device)
         {
             var save = new SaveData { gentleMotion = true, warningAccepted = true, adConsent = AdConsent.Limited };
-            save.owned.Add(Products.Ultimate);
+            save.owned.Add(Catalog.Seasons[0].UltimateId);
             save.rentals.Add(new SaveData.Rental { pack = "neon", untilTicks = 5 });
             new SaveFile(device).Save(save);
         }
@@ -37,7 +37,7 @@ namespace KI.Tests
         {
             SaveSample("device-a");
             var loaded = new SaveFile("device-a").Load();
-            Assert.That(loaded.owned, Is.EqualTo(new[] { Products.Ultimate }));
+            Assert.That(loaded.owned, Is.EqualTo(new[] { Catalog.Seasons[0].UltimateId }));
             Assert.That(loaded.rentals[0].untilTicks, Is.EqualTo(5));
             Assert.That(loaded.gentleMotion);
             Assert.That(loaded.adConsent, Is.EqualTo(AdConsent.Limited));
@@ -50,7 +50,7 @@ namespace KI.Tests
         public void EditedSaveLosesPurchasesButKeepsSafetySettings()
         {
             SaveSample("device-a");
-            PlayerPrefs.SetString("ki.save", PlayerPrefs.GetString("ki.save").Replace("ultimate", "allpacks"));
+            PlayerPrefs.SetString("ki.save", PlayerPrefs.GetString("ki.save").Replace(".ultimate", ""));
             var loaded = new SaveFile("device-a").Load();
             Assert.That(loaded.owned, Is.Empty);
             Assert.That(loaded.rentals, Is.Empty);

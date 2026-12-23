@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -35,13 +36,20 @@ namespace KI
             public Button Watch;
         }
 
+        sealed class PassCard
+        {
+            public Season Season;
+            public GameObject Card;
+            public Button Pass;
+            public Button Ultimate;
+        }
+
         readonly List<Tile> tiles = new List<Tile>();
         readonly List<Section> sections = new List<Section>();
         App app;
         RectTransform scrollArea;
         RectTransform content;
-        GameObject ultimateCard;
-        Button ultimateButton;
+        readonly List<PassCard> passes = new List<PassCard>();
         Tile daily;
         TextMeshProUGUI dailyTitle;
         int nextThumbnail;
@@ -92,20 +100,33 @@ namespace KI
             scroll.content = content;
             scroll.viewport = scrollArea;
 
-            BuildUltimateCard();
+            // The newest pass leads; older ones sit above their own packs.
+            BuildPassCard(Catalog.Seasons[0]);
             BuildDailyCard();
-            foreach (var pack in Catalog.Packs) BuildSection(pack);
+            foreach (var pack in Catalog.Packs.Where(p => p.IsFree)) BuildSection(pack);
+            foreach (var season in Catalog.Seasons)
+            {
+                Ui.Label(season.Title, content, 64, Ui.Text, TextAlignmentOptions.Left, true);
+                if (season != Catalog.Seasons[0]) BuildPassCard(season);
+                foreach (var pack in season.Packs) BuildSection(pack);
+            }
             Refresh();
         }
 
-        void BuildUltimateCard()
+        void BuildPassCard(Season season)
         {
-            var card = Ui.Panel("Ultimate", content, Ui.Card);
+            var card = Ui.Panel(season.Title + " Pass", content, Ui.Card);
             card.Column(18, 36);
-            Ui.Label("Ultimate", card, 48, Ui.Text, TextAlignmentOptions.Left, true);
-            Ui.Label("Every pack, every future pack, no ads. One payment, yours forever.", card, 34, Ui.Dim);
-            ultimateButton = Ui.TextButton("Buy Ultimate", "", card, Ui.Accent, () => app.Buy(Products.Ultimate));
-            ultimateCard = card.gameObject;
+            Ui.Label(season.Title + " Pass", card, 48, Ui.Text, TextAlignmentOptions.Left, true);
+            Ui.Label($"All {season.Packs.Count} {season.Title} packs, {season.IllusionCount} illusions. Pay once, keep them forever.", card, 34, Ui.Dim);
+            var buttons = Ui.Row("Buttons", card);
+            passes.Add(new PassCard
+            {
+                Season = season,
+                Card = card.gameObject,
+                Pass = Ui.TextButton("Buy season " + season.Number, "", buttons, Ui.Button, () => app.Buy(season.PassId)),
+                Ultimate = Ui.TextButton("Buy ultimate " + season.Number, "", buttons, Ui.Accent, () => app.Buy(season.UltimateId))
+            });
         }
 
         void BuildDailyCard()
@@ -185,9 +206,13 @@ namespace KI
         {
             var owned = app.Entitlements;
 
-            var showUltimate = !owned.Owns(Products.Ultimate) && !(owned.OwnsEveryPack && owned.AdsRemoved);
-            ultimateCard.SetActive(showUltimate);
-            app.ShowPrice(ultimateButton, "Get Ultimate", Products.Ultimate);
+            foreach (var pass in passes)
+            {
+                pass.Card.SetActive(!owned.OwnsSeason(pass.Season));
+                pass.Ultimate.gameObject.SetActive(!owned.AdsRemoved);
+                app.ShowPrice(pass.Pass, "Get the pass", pass.Season.PassId);
+                app.ShowPrice(pass.Ultimate, "Pass + no ads", pass.Season.UltimateId);
+            }
 
             var today = owned.DailyIllusion;
             if (daily.Illusion != today)

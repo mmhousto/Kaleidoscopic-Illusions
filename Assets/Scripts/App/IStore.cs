@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 namespace KI
 {
@@ -54,8 +55,8 @@ namespace KI
         public string PriceOf(string productId)
         {
             if (!Ready || !Products.IsKnown(productId)) return null;
-            if (productId == Products.AllPacks) return "$9.99";
-            if (productId == Products.Ultimate) return "$11.99";
+            if (Catalog.Seasons.Any(s => s.PassId == productId)) return "$9.99";
+            if (Catalog.Seasons.Any(s => s.UltimateId == productId)) return "$11.99";
             return productId == Products.RemoveAds ? "$2.99" : "$1.99";
         }
 

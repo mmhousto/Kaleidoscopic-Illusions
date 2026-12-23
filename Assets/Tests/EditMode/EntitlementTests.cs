@@ -39,22 +39,47 @@ namespace KI.Tests
         }
 
         [Test]
-        public void BundlesGrantWhatTheyPromise()
+        public void SeasonProductsGrantWhatTheyPromise()
         {
-            owned.Grant(Products.AllPacks);
-            Assert.That(owned.OwnsEveryPack);
+            var season = Catalog.Seasons[0];
+            owned.Grant(season.PassId);
+            Assert.That(season.Packs.All(owned.CanOpen));
+            Assert.That(owned.OwnsSeason(season));
             Assert.That(owned.AdsRemoved, Is.False);
 
             data.owned.Clear();
             owned.Grant(Products.RemoveAds);
-            Assert.That(owned.OwnsEveryPack, Is.False);
+            Assert.That(owned.OwnsSeason(season), Is.False);
             Assert.That(owned.AdsRemoved);
 
             data.owned.Clear();
-            owned.Grant(Products.Ultimate);
-            Assert.That(owned.OwnsEveryPack);
+            owned.Grant(season.UltimateId);
+            Assert.That(owned.OwnsSeason(season));
             Assert.That(owned.AdsRemoved);
-            Assert.That(Catalog.Packs.All(owned.CanOpen));
+        }
+
+        [Test]
+        public void PassDoesNotUnlockALaterSeason()
+        {
+            var later = new Season { Number = 99 };
+            var pack = new Pack { Id = "later", ProductId = Products.ForPack("later"), Season = later };
+            later.Packs = new[] { pack };
+            foreach (var season in Catalog.Seasons)
+            {
+                owned.Grant(season.PassId);
+                owned.Grant(season.UltimateId);
+            }
+            Assert.That(owned.OwnsEverySeason);
+            Assert.That(owned.OwnsPack(pack), Is.False);
+            Assert.That(owned.OwnsSeason(later), Is.False);
+        }
+
+        [Test]
+        public void BuyingEveryPackCountsAsOwningTheSeason()
+        {
+            var season = Catalog.Seasons[0];
+            foreach (var pack in season.Packs) owned.Grant(pack.ProductId);
+            Assert.That(owned.OwnsSeason(season));
         }
 
         [Test]

@@ -25,11 +25,16 @@ namespace KI
 
         public bool Owns(string productId) => productId != null && data.owned.Contains(productId);
 
-        public bool AdsRemoved => Owns(Products.RemoveAds) || Owns(Products.Ultimate);
+        public bool AdsRemoved => Owns(Products.RemoveAds) || Catalog.Seasons.Any(s => Owns(s.UltimateId));
 
-        public bool OwnsEveryPack => Owns(Products.AllPacks) || Owns(Products.Ultimate);
+        public bool OwnsPack(Pack pack) => pack.IsFree || HasPass(pack.Season) || Owns(pack.ProductId);
 
-        public bool OwnsPack(Pack pack) => pack.IsFree || OwnsEveryPack || Owns(pack.ProductId);
+        /// <summary>True with the pass, and also for someone who bought every pack one by one.</summary>
+        public bool OwnsSeason(Season season) => season.Packs.All(OwnsPack);
+
+        public bool OwnsEverySeason => Catalog.Seasons.All(OwnsSeason);
+
+        bool HasPass(Season season) => Owns(season.PassId) || Owns(season.UltimateId);
 
         public bool CanOpen(Pack pack) => OwnsPack(pack) || RentalRemaining(pack) > TimeSpan.Zero;
 

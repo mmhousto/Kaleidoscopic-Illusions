@@ -149,7 +149,7 @@ namespace KI
                 });
                 return;
             }
-            if (!AdsEnabled || (Entitlements.OwnsEveryPack && Entitlements.AdsRemoved)) return;
+            if (!AdsEnabled || (Entitlements.OwnsEverySeason && Entitlements.AdsRemoved)) return;
             if (Config.childDirected) Save.adConsent = AdConsent.Limited;
             if (Save.adConsent == AdConsent.NotAsked)
             {

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -95,7 +96,7 @@ namespace KI
 
             var buy = Ui.TextButton("Buy pack", "", card, Ui.Accent, () => app.Buy(pack.ProductId));
             var watch = Ui.TextButton("Watch ad", "", card, Ui.Button, () => app.WatchAdFor(pack));
-            var all = Ui.TextButton("Buy all packs", "", card, Ui.Button, () => app.Buy(Products.AllPacks));
+            var pass = Ui.TextButton("Buy pass", "", card, Ui.Button, () => app.Buy(pack.Season.PassId));
             Ui.TextButton("Close", "Not now", card, Ui.Button, Close);
             refresh = () =>
             {
@@ -106,7 +107,7 @@ namespace KI
                     return;
                 }
                 app.ShowPrice(buy, "Unlock this pack", pack.ProductId);
-                app.ShowPrice(all, "Unlock all packs", Products.AllPacks);
+                app.ShowPrice(pass, $"{pack.Season.Title} Pass: all {pack.Season.Packs.Count} packs", pack.Season.PassId);
                 app.ShowWatchAd(watch, pack);
             };
             Refresh();
@@ -117,7 +118,8 @@ namespace KI
             var card = Open("Settings", "Settings", true);
             var gentle = Ui.TextButton("Gentle motion", "", card, Ui.Button, () => app.SetGentleMotion(!app.Save.gentleMotion));
             var removeAds = Ui.TextButton("Remove ads", "", card, Ui.Accent, () => app.Buy(Products.RemoveAds));
-            var allPacks = Ui.TextButton("All packs", "", card, Ui.Button, () => app.Buy(Products.AllPacks));
+            var passes = Catalog.Seasons.ToDictionary(s => s, s =>
+                Ui.TextButton("Buy pass " + s.Number, "", card, Ui.Button, () => app.Buy(s.PassId)));
             Ui.TextButton("Restore", "Restore purchases", card, Ui.Button, app.RestorePurchases);
             if (app.AdsEnabled && !app.Config.childDirected)
                 Ui.TextButton("Ad choices", "Ad privacy choices", card, Ui.Button, app.ChangeAdChoice);
@@ -130,8 +132,11 @@ namespace KI
                 gentle.SetText(app.Save.gentleMotion ? "Gentle motion: on" : "Gentle motion: off");
                 app.ShowPrice(removeAds, "Remove ads", Products.RemoveAds);
                 removeAds.gameObject.SetActive(!app.Entitlements.AdsRemoved);
-                app.ShowPrice(allPacks, "Unlock all packs", Products.AllPacks);
-                allPacks.gameObject.SetActive(!app.Entitlements.OwnsEveryPack);
+                foreach (var (season, pass) in passes)
+                {
+                    app.ShowPrice(pass, season.Title + " Pass", season.PassId);
+                    pass.gameObject.SetActive(!app.Entitlements.OwnsSeason(season));
+                }
             };
             Refresh();
         }

@@ -232,13 +232,38 @@ namespace KI.Tests
         }
 
         [UnityTest]
-        public IEnumerator UltimateUnlocksEverythingAndLeavesNothingToSell()
+        public IEnumerator SeasonUltimateUnlocksEverythingAndLeavesNothingToSell()
         {
             yield return PassFirstRun();
-            yield return Click("Buy Ultimate");
+            yield return Click("Buy ultimate 1");
             Assert.That(Catalog.AllIllusions.All(App.Entitlements.CanOpen));
-            Assert.That(Find("Buy Ultimate"), Is.Null);
+            Assert.That(Find("Buy ultimate 1"), Is.Null);
             Assert.That(App.GetComponentsInChildren<Button>().Any(b => b.name.StartsWith("Buy ") || b.name.StartsWith("Watch ")), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator SeasonPassFromAnOfferUnlocksTheWholeSeason()
+        {
+            yield return PassFirstRun();
+            yield return Click("NeonMandala");
+            yield return Click("Buy pass");
+            Assert.That(App.Playing.Id, Is.EqualTo("NeonMandala"));
+            Assert.That(App.Entitlements.OwnsSeason(Neon.Season));
+            Assert.That(App.Entitlements.AdsRemoved, Is.False);
+            yield return Click("Menu");
+            Assert.That(Find("Buy season 1"), Is.Null);
+            Assert.That(Ads.BannerWanted);
+        }
+
+        [UnityTest]
+        public IEnumerator PassWithoutAdsIsNotOfferedOnceAdsAreRemoved()
+        {
+            yield return PassFirstRun();
+            yield return Click("Settings");
+            yield return Click("Remove ads");
+            yield return Click("Close");
+            Assert.That(Find("Buy season 1"), Is.Not.Null);
+            Assert.That(Find("Buy ultimate 1"), Is.Null);
         }
 
         [UnityTest]
