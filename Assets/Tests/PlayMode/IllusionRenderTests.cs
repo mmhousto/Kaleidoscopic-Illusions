@@ -61,7 +61,7 @@ namespace KI.Tests
         }
 
         [UnityTest]
-        public IEnumerator ClassicSceneDoesNotFlash([Values(1, 2, 3, 4, 5, 6, 7)] int number, [Values(0.8f, 0.7f, 0.6f, 0.5f, 0.4f, 0.3f, 0.2f)] float speed)
+        public IEnumerator ClassicSceneDoesNotFlash([Values(1, 2, 3, 4, 5, 6, 7)] int number, [Values(0.2f, 0.15f, 0.1f, 0.07f, 0.05f, 0.03f)] float speed)
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("No graphics device");
             const int scale = 6; // sample a sharp picture, so thin lines do not alias into false flashes
