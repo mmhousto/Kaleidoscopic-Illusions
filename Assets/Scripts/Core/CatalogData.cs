@@ -94,7 +94,23 @@ namespace KI
                 I("IceCrystals", "Ice Crystals", "Twelve reflections of one frozen pane."),
                 I("SnowDepth", "Snow Depth", "Eight flat layers feel like a deep sky."),
                 I("FrozenRings", "Frozen Rings", "Circles become hexagons and back."),
-                I("NorthernMandala", "Northern Mandala", "Diamonds of northern light."))
+                I("NorthernMandala", "Northern Mandala", "Diamonds of northern light.")),
+
+            Paid("haunted", "Haunted Halls", "Spooky fun, no jump scares",
+                I("WatchingEyes", "Watching Eyes", "They are flat. They still follow you."),
+                I("SpiderSilk", "Spider Silk", "Stare at the middle and get pulled in."),
+                I("GhostParade", "Ghost Parade", "Bigger ghosts feel closer."),
+                I("PumpkinSpiral", "Pumpkin Spiral", "Pumpkins all the way down."),
+                I("HauntedHall", "Haunted Hall", "The hallway never ends."),
+                I("WitchesBrew", "Witch's Brew", "Look for faces in the swirls.")),
+
+            Paid("candy", "Candy Pop", "Sugar for your eyes",
+                I("LollipopSwirl", "Lollipop Swirl", "Watch one, then see which way its neighbor turns."),
+                I("GumdropWaves", "Gumdrop Waves", "Rows of flat shapes make a deep pile."),
+                I("CandyStripes", "Candy Stripes", "Peppermint with twelve mirrors."),
+                I("JellyBeans", "Jelly Beans", "Half turn left, half turn right."),
+                I("BubblegumPop", "Bubblegum Pop", "Growing feels like floating closer."),
+                I("SprinkleSpin", "Sprinkle Spin", "Every ring of sprinkles turns its own way."))
         };
     }
 }

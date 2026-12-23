@@ -42,6 +42,14 @@ namespace KI.Tests
         }
 
         [Test]
+        public void StoreSetupGuideListsEveryProduct()
+        {
+            var listed = Regex.Matches(System.IO.File.ReadAllText("Docs/STORE_SETUP.md"), @"^\| `([^`]+)`", RegexOptions.Multiline)
+                .Cast<Match>().Select(m => m.Groups[1].Value);
+            Assert.That(listed, Is.EquivalentTo(Products.All));
+        }
+
+        [Test]
         public void ClassicScenesAreInTheBuild()
         {
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled)
