@@ -155,6 +155,7 @@ namespace KI.Tests
                 yield return null;
                 yield return null;
                 Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("Trip" + n));
+                Assert.That(Time.timeScale, Is.EqualTo(App.Playing.SceneSpeed), "Classics run at their safe speed");
                 Assert.That(UnityEngine.Object.FindObjectsByType<EventSystem>(FindObjectsInactive.Include), Has.Length.EqualTo(1));
             }
             yield return Click("Menu");

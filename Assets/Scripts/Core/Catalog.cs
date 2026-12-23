@@ -13,6 +13,8 @@ namespace KI
         /// <summary>Set for the original illusions, which are scenes rather than shaders.</summary>
         public string Scene;
         public int Variant;
+        /// <summary>Playback speed of a scene, lowered where the original flashes too fast to be safe.</summary>
+        public float SceneSpeed = 1f;
         public Pack Pack;
 
         public string ShaderPath => "Illusions/" + (Scene == null ? Id : "Classic");
@@ -92,9 +94,9 @@ namespace KI
 
         static Illusion I(string id, string title, string tip) => new Illusion { Id = id, Title = title, Tip = tip };
 
-        static Illusion Classic(int n, string title) => new Illusion
+        static Illusion Classic(int n, string title, float speed = 1f) => new Illusion
         {
-            Id = "Classic" + n, Title = title, Tip = "One of the originals.", Scene = "Trip" + n, Variant = n
+            Id = "Classic" + n, Title = title, Tip = "One of the originals.", Scene = "Trip" + n, Variant = n, SceneSpeed = speed
         };
     }
 }

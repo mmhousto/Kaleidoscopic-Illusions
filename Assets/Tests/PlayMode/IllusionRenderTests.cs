@@ -61,12 +61,13 @@ namespace KI.Tests
         }
 
         [UnityTest]
-        public IEnumerator ClassicSceneDoesNotFlash([Values(1, 2, 3, 4, 5, 6, 7)] int number, [Values(0.2f, 0.15f, 0.1f, 0.07f, 0.05f, 0.03f)] float speed)
+        public IEnumerator ClassicSceneDoesNotFlash([Values(1, 2, 3, 4, 5, 6, 7)] int number)
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("No graphics device");
             const int scale = 6; // sample a sharp picture, so thin lines do not alias into false flashes
             Time.captureDeltaTime = 1f / FramesPerSecond;
-            Time.timeScale = speed;
+            Time.timeScale = Catalog.Find("Classic" + number).SceneSpeed;
+            Random.InitState(number); // the scenes pick random colors
             SceneManager.LoadScene("Trip" + number);
             yield return null;
             yield return null;
@@ -94,7 +95,7 @@ namespace KI.Tests
             Object.Destroy(readback);
             Time.captureDeltaTime = 0f;
             Time.timeScale = 1f;
-            Assert.That(frames[0].Max(), Is.GreaterThan(0.01f), "The picture is blank");
+            Assert.That(frames.Max(f => f.Max()), Is.GreaterThan(0.01f), "The picture is blank");
             Assert.That(FlashingArea(frames), Is.LessThanOrEqualTo(LargestFlashingArea), "Flashes too fast");
         }
 

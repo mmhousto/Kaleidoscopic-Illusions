@@ -209,6 +209,7 @@ namespace KI
             menuRoot.SetActive(false);
             player.gameObject.SetActive(true);
             player.Show(illusion);
+            ApplyMotion();
             pacing.IllusionViewed();
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             UpdateBanner();
@@ -218,6 +219,7 @@ namespace KI
         {
             if (Playing?.Scene != null) SceneManager.LoadScene(MenuScene);
             player.Stop();
+            ApplyMotion();
             player.gameObject.SetActive(false);
             menuRoot.SetActive(true);
             menu.Refresh();
@@ -348,7 +350,11 @@ namespace KI
         }
 
         // The classic scenes run on scaled time, the shader illusions on Speed.
-        void ApplyMotion() => Time.timeScale = IllusionView.Speed = Save.gentleMotion ? GentleSpeed : 1f;
+        void ApplyMotion()
+        {
+            IllusionView.Speed = Save.gentleMotion ? GentleSpeed : 1f;
+            Time.timeScale = IllusionView.Speed * (Playing?.SceneSpeed ?? 1f);
+        }
 
         void SaveNow() => file.Save(Save);
 
