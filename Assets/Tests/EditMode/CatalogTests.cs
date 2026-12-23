@@ -26,6 +26,18 @@ namespace KI.Tests
         }
 
         [Test]
+        public void EverythingRendersWithUrp()
+        {
+            var urp = UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline;
+            Assert.That(urp, Is.Not.Null);
+            for (var level = 0; level < QualitySettings.names.Length; level++)
+                Assert.That(QualitySettings.GetRenderPipelineAssetAt(level), Is.EqualTo(urp), QualitySettings.names[level]);
+            const string builtInSpriteMaterial = "fileID: 10754,";
+            foreach (var scene in System.IO.Directory.GetFiles("Assets/Scenes", "*.unity"))
+                Assert.That(System.IO.File.ReadAllText(scene), Does.Not.Contain(builtInSpriteMaterial), scene);
+        }
+
+        [Test]
         public void EveryIllusionHasTitleAndTip()
         {
             foreach (var illusion in Catalog.AllIllusions)
